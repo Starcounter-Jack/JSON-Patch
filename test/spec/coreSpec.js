@@ -1936,7 +1936,7 @@ describe('undefined - JS to JSON projection / JSON to JS extension', function() 
 
     it(`should not allow __proto__ modifications without unsetting the banPrototypeModifications flag and should throw an error`, function() {
       const expectedErrorMessage =
-        'JSON-Patch: modifying `__proto__` prop is banned for security reasons, if this was on purpose, please set `banPrototypeModifications` flag false and pass it to this function. More info in fast-json-patch README';
+        'JSON-Patch: modifying `__proto__` or `constructor/prototype` prop is banned for security reasons, if this was on purpose, please set `banPrototypeModifications` flag false and pass it to this function. More info in fast-json-patch README';
 
       function SomeClass() {
         this.foo = 'bar';
