@@ -52,7 +52,7 @@
         "test-bundler-import": "esbuild test/spec/esbuild/importSpec.src.js --bundle --platform=node --main-fields=module,main --outfile=test/spec/esbuild/importSpec.build.js && jasmine test/spec/esbuild/importSpec.build.js",
         "test-typings": "tsc -p test/spec/typings",
         "test-duplex": "node --experimental-modules jasmine-run.mjs test/**/*[sS]pec.mjs",
-        "test-core": "node --experimental-modules jasmine-run.mjs 'test/spec/{jsonPatchTestsSpec,coreSpec,validateSpec}.mjs'",
+        "test-core": "node --experimental-modules jasmine-run.mjs 'test/spec/{jsonPatchTestsSpec,coreSpec,validateSpec,prototypeSpec}.mjs'",
         "test-browser": "npm run build && playwright test",
         "test-dist": "jasmine test/spec/dist/distSpec.js",
         "bench": "npm run bench-core && npm run bench-duplex",
