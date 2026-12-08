@@ -1,4 +1,4 @@
-/*! fast-json-patch, version: 3.1.2 */
+/*! fast-json-patch, version: 3.1.3 */
 var jsonpatch = (function() {
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __commonJS = function(cb, mod) {
@@ -191,40 +191,43 @@ var jsonpatch = (function() {
       var helpers_js_1 = require_helpers();
       exports.JsonPatchError = helpers_js_1.PatchError;
       exports.deepClone = helpers_js_1._deepClone;
+      function ownValue(obj, key, canReach) {
+        return canReach ? obj[key] : void 0;
+      }
       var objOps = {
         add: function(obj, key, document) {
           obj[key] = this.value;
           return { newDocument: document };
         },
-        remove: function(obj, key, document) {
-          var removed = obj[key];
+        remove: function(obj, key, document, canReach) {
+          var removed = ownValue(obj, key, canReach);
           delete obj[key];
           return { newDocument: document, removed: removed };
         },
-        replace: function(obj, key, document) {
-          var removed = obj[key];
+        replace: function(obj, key, document, canReach) {
+          var removed = ownValue(obj, key, canReach);
           obj[key] = this.value;
           return { newDocument: document, removed: removed };
         },
-        move: function(obj, key, document) {
-          var removed = getValueByPointer(document, this.path);
+        move: function(obj, key, document, canReach, banPrototypeModifications) {
+          var removed = getValueByPointer(document, this.path, banPrototypeModifications);
           if (removed) {
             removed = helpers_js_1._deepClone(removed);
           }
-          var originalValue = applyOperation(document, { op: "remove", path: this.from }).removed;
-          applyOperation(document, { op: "add", path: this.path, value: originalValue });
+          var originalValue = applyOperation(document, { op: "remove", path: this.from }, false, true, banPrototypeModifications).removed;
+          applyOperation(document, { op: "add", path: this.path, value: originalValue }, false, true, banPrototypeModifications);
           return { newDocument: document, removed: removed };
         },
-        copy: function(obj, key, document) {
-          var valueToCopy = getValueByPointer(document, this.from);
-          applyOperation(document, { op: "add", path: this.path, value: helpers_js_1._deepClone(valueToCopy) });
+        copy: function(obj, key, document, canReach, banPrototypeModifications) {
+          var valueToCopy = getValueByPointer(document, this.from, banPrototypeModifications);
+          applyOperation(document, { op: "add", path: this.path, value: helpers_js_1._deepClone(valueToCopy) }, false, true, banPrototypeModifications);
           return { newDocument: document };
         },
-        test: function(obj, key, document) {
-          return { newDocument: document, test: _areEquals(obj[key], this.value) };
+        test: function(obj, key, document, canReach) {
+          return { newDocument: document, test: _areEquals(ownValue(obj, key, canReach), this.value) };
         },
-        _get: function(obj, key, document) {
-          this.value = obj[key];
+        _get: function(obj, key, document, canReach) {
+          this.value = ownValue(obj, key, canReach);
           return { newDocument: document };
         }
       };
@@ -241,8 +244,8 @@ var jsonpatch = (function() {
           var removedList = arr.splice(i, 1);
           return { newDocument: document, removed: removedList[0] };
         },
-        replace: function(arr, i, document) {
-          var removed = arr[i];
+        replace: function(arr, i, document, canReach) {
+          var removed = ownValue(arr, i, canReach);
           arr[i] = this.value;
           return { newDocument: document, removed: removed };
         },
@@ -251,12 +254,15 @@ var jsonpatch = (function() {
         test: objOps.test,
         _get: objOps._get
       };
-      function getValueByPointer(document, pointer) {
+      function getValueByPointer(document, pointer, banPrototypeAccess) {
+        if (banPrototypeAccess === void 0) {
+          banPrototypeAccess = true;
+        }
         if (pointer == "") {
           return document;
         }
         var getOriginalDestination = { op: "_get", path: pointer };
-        applyOperation(document, getOriginalDestination);
+        applyOperation(document, getOriginalDestination, false, true, banPrototypeAccess);
         return getOriginalDestination.value;
       }
       exports.getValueByPointer = getValueByPointer;
@@ -290,7 +296,7 @@ var jsonpatch = (function() {
             returnValue.removed = document;
             return returnValue;
           } else if (operation.op === "move" || operation.op === "copy") {
-            returnValue.newDocument = getValueByPointer(document, operation.from);
+            returnValue.newDocument = getValueByPointer(document, operation.from, banPrototypeModifications);
             if (operation.op === "move") {
               returnValue.removed = document;
             }
@@ -341,9 +347,10 @@ var jsonpatch = (function() {
             if (banPrototypeModifications && (key == "__proto__" || key == "prototype" && t > 0 && keys[t - 1] == "constructor")) {
               throw new TypeError("JSON-Patch: modifying `__proto__` or `constructor/prototype` prop is banned for security reasons, if this was on purpose, please set `banPrototypeModifications` flag false and pass it to this function. More info in fast-json-patch README");
             }
+            var canReach = !banPrototypeModifications || obj == null || helpers_js_1.hasOwnProperty(obj, key);
             if (validateOperation) {
               if (existingPathFragment === void 0) {
-                if (obj[key] === void 0) {
+                if (!canReach || obj[key] === void 0) {
                   existingPathFragment = keys.slice(0, t).join("/");
                 } else if (t == len - 1) {
                   existingPathFragment = operation.path;
@@ -362,13 +369,14 @@ var jsonpatch = (function() {
                   throw new exports.JsonPatchError("Expected an unsigned base-10 integer value, making the new referenced value the array element with the zero-based index", "OPERATION_PATH_ILLEGAL_ARRAY_INDEX", index, operation, document);
                 } else if (helpers_js_1.isInteger(key)) {
                   key = ~~key;
+                  canReach = canReach || helpers_js_1.hasOwnProperty(obj, key);
                 }
               }
               if (t >= len) {
                 if (validateOperation && operation.op === "add" && key > obj.length) {
                   throw new exports.JsonPatchError("The specified index MUST NOT be greater than the number of elements in the array", "OPERATION_VALUE_OUT_OF_BOUNDS", index, operation, document);
                 }
-                var returnValue = arrOps[operation.op].call(operation, obj, key, document);
+                var returnValue = arrOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications);
                 if (returnValue.test === false) {
                   throw new exports.JsonPatchError("Test operation failed", "TEST_OPERATION_FAILED", index, operation, document);
                 }
@@ -376,14 +384,17 @@ var jsonpatch = (function() {
               }
             } else {
               if (t >= len) {
-                var returnValue = objOps[operation.op].call(operation, obj, key, document);
+                var returnValue = objOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications);
                 if (returnValue.test === false) {
                   throw new exports.JsonPatchError("Test operation failed", "TEST_OPERATION_FAILED", index, operation, document);
                 }
                 return returnValue;
               }
             }
-            obj = obj[key];
+            if (!canReach && !validateOperation && obj != null && key in Object(obj)) {
+              throw new TypeError('JSON-Patch: the path goes through "' + key + '", which is inherited, not part of the document. To read or patch through it on purpose, set `banPrototypeModifications` or `banPrototypeAccess` to false. More info in fast-json-patch README');
+            }
+            obj = ownValue(obj, key, canReach);
             if (validateOperation && t < len && (!obj || typeof obj !== "object")) {
               throw new exports.JsonPatchError("Cannot perform operation at the desired path", "OPERATION_PATH_UNRESOLVABLE", index, operation, document);
             }
