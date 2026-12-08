@@ -49,9 +49,10 @@ export interface PatchResult<T> extends Array<OperationResult<T>> {
  *
  * @param document The document to get the value from
  * @param pointer an escaped JSON pointer
+ * @param banPrototypeAccess Whether to treat inherited properties, such as `constructor`, as missing, defaults to `true`.
  * @return The retrieved value
  */
-export declare function getValueByPointer(document: any, pointer: string): any;
+export declare function getValueByPointer(document: any, pointer: string, banPrototypeAccess?: boolean): any;
 /**
  * Apply a single JSON Patch Operation on a JSON document.
  * Returns the {newDocument, result} of the operation.
@@ -63,7 +64,7 @@ export declare function getValueByPointer(document: any, pointer: string): any;
  * @param operation The operation to apply
  * @param validateOperation `false` is without validation, `true` to use default jsonpatch's validation, or you can pass a `validateOperation` callback to be used for validation.
  * @param mutateDocument Whether to mutate the original document or clone it before applying
- * @param banPrototypeModifications Whether to ban modifications to `__proto__`, defaults to `true`.
+ * @param banPrototypeModifications Whether to ban modifications to `__proto__` and treat inherited properties, such as `constructor`, as missing, defaults to `true`.
  * @return `{newDocument, result}` after the operation
  */
 export declare function applyOperation<T>(document: T, operation: Operation, validateOperation?: boolean | Validator<T>, mutateDocument?: boolean, banPrototypeModifications?: boolean, index?: number): OperationResult<T>;
@@ -78,7 +79,7 @@ export declare function applyOperation<T>(document: T, operation: Operation, val
  * @param patch The patch to apply
  * @param validateOperation `false` is without validation, `true` to use default jsonpatch's validation, or you can pass a `validateOperation` callback to be used for validation.
  * @param mutateDocument Whether to mutate the original document or clone it before applying
- * @param banPrototypeModifications Whether to ban modifications to `__proto__`, defaults to `true`.
+ * @param banPrototypeModifications Whether to ban modifications to `__proto__` and treat inherited properties, such as `constructor`, as missing, defaults to `true`.
  * @return An array of `{newDocument, result}` after the patch
  */
 export declare function applyPatch<T>(document: T, patch: ReadonlyArray<Operation>, validateOperation?: boolean | Validator<T>, mutateDocument?: boolean, banPrototypeModifications?: boolean): PatchResult<T>;
