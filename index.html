@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!-- The project home page, served by GitHub Pages from master. Edit it by hand,
+     except the values wrapped in "site:" comments: `npm run site` rewrites those
+     from package.json, the library source and the npm registry. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' https://img.shields.io; connect-src https://api.npmjs.org; base-uri 'none'; form-action 'none'">
+  <title>fast-json-patch: JSON Patch (RFC 6902) for JavaScript and TypeScript</title>
+  <meta name="description" content="JSON Patch (RFC 6902) for JavaScript and TypeScript: apply, validate and generate patches. Small, with zero dependencies.">
+  <link rel="icon" href="site/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site/assets/site.css">
+  <script src="site/assets/site.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="fast-json-patch home">
+        <svg class="mark" viewBox="0 0 144 100" aria-hidden="true">
+          <path class="bolt" d="M29 11 L6 55 L21 55 L15 89 L38 43 L23 43 Z"/>
+          <g transform="translate(45 0)">
+            <path class="brace" d="M30 8 C18 8 17 15 17 25 L17 41 C17 47 13 50 7 50 C13 50 17 53 17 59 L17 75 C17 85 18 92 30 92"/>
+            <path class="brace" d="M70 8 C82 8 83 15 83 25 L83 41 C83 47 87 50 93 50 C87 50 83 53 83 59 L83 75 C83 85 82 92 70 92"/>
+            <path class="plus" d="M50 22 L50 46 M38 34 L62 34"/>
+            <path class="minus" d="M38 66 L62 66"/>
+          </g>
+        </svg>
+        <span>fast-json-patch</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="https://github.com/Starcounter-Jack/JSON-Patch#readme">Docs</a>
+      </nav>
+      <div class="meta">
+        <span class="pill">v<!--site:version-->3.1.3<!--/site--></span>
+        <a href="https://github.com/Starcounter-Jack/JSON-Patch">GitHub</a>
+        <a href="https://www.npmjs.com/package/fast-json-patch">npm</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap hero" aria-labelledby="title">
+      <div class="hero-text">
+        <p class="eyebrow">JSON Patch (RFC 6902) for JavaScript and TypeScript</p>
+        <h1 id="title">Send the change, not the document.</h1>
+        <p class="lead">fast-json-patch applies, validates and generates JSON Patches. Small, dependency-free, and tested against the community RFC 6902 suite.</p>
+        <div class="install">
+          <code><span class="prompt" aria-hidden="true">$ </span><span id="install-npm">npm install fast-json-patch</span></code>
+          <button type="button" class="copy" data-copy="install-npm">Copy</button>
+        </div>
+        <p class="hero-note">TypeScript types included. Works with <code>import</code>, <code>require()</code> and a <code>&lt;script&gt;</code> tag, in Node, Deno and browsers.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/Starcounter-Jack/JSON-Patch#readme">Read the docs</a>
+        </div>
+      </div>
+
+      <figure class="codecard" aria-label="Example: a document, a patch and the result">
+        <div class="codecard-head" aria-hidden="true"><span>document</span><span>+</span><span>patch</span><span>=</span><span class="now">result</span></div>
+<pre class="doc">{ "title": "Draft", "tags": ["json"], "rev": 6 }</pre>
+<pre class="patch">[
+  { "op": <span class="k-test">"test"</span>,    "path": "/rev",    "value": 6 },
+  { "op": <span class="k-replace">"replace"</span>, "path": "/title",  "value": "Shipped" },
+  { "op": <span class="k-add">"add"</span>,     "path": "/tags/-", "value": "patch" },
+  { "op": <span class="k-replace">"replace"</span>, "path": "/rev",    "value": 7 }
+]</pre>
+<pre class="result">{ "title": "Shipped", "tags": ["json", "patch"], "rev": 7 }</pre>
+<pre class="call">applyPatch(document, patch).newDocument</pre>
+      </figure>
+      <dl class="facts">
+        <div><dt>min + gzip, ESM</dt><dd><!--site:size--><abbr title="4,004 bytes: the ESM build, bundled, minified and gzipped. 1 KB = 1,024 bytes">3.9 KB</abbr><!--/site--></dd></div>
+        <div><dt>runtime dependencies</dt><dd>0</dd></div>
+        <div><dt>npm packages depend on it</dt><dd><abbr title="npm, as of Dec 11, 2026">1,139</abbr></dd></div>
+        <div><!--site:latest--><dt>3.1.3 released</dt><dd><time datetime="2026-12-08">Dec 8, 2026</time></dd><!--/site--></div>
+      </dl>
+    </section>
+
+    <section class="band" aria-labelledby="ops">
+      <div class="wrap section ops-section">
+        <div class="section-head">
+          <h2 id="ops">Six operations, the whole spec</h2>
+          <p>Paths are JSON Pointers (RFC 6901). <a href="https://www.rfc-editor.org/rfc/rfc6902">Read RFC 6902</a></p>
+        </div>
+        <ul class="ops">
+          <li class="op op-add"><span class="chip">add</span><p>Adds a member, or inserts into an array.</p><code>{ "op": "add", "path": "/tags/-", "value": "new" }</code></li>
+          <li class="op op-remove"><span class="chip">remove</span><p>Removes the value at a path.</p><code>{ "op": "remove", "path": "/draft" }</code></li>
+          <li class="op op-replace"><span class="chip">replace</span><p>Replaces the value at a path.</p><code>{ "op": "replace", "path": "/title", "value": "v2" }</code></li>
+          <li class="op op-move"><span class="chip">move</span><p>Removes from one path, adds at another.</p><code>{ "op": "move", "from": "/a", "path": "/b" }</code></li>
+          <li class="op op-copy"><span class="chip">copy</span><p>Copies a value to another path.</p><code>{ "op": "copy", "from": "/a", "path": "/c" }</code></li>
+          <li class="op op-test"><span class="chip">test</span><p>Checks a value. If it differs, the patch fails.</p><code>{ "op": "test", "path": "/rev", "value": 7 }</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap section cols" aria-label="What it does and where it fits">
+      <div class="col">
+        <h2>What you can do with it</h2>
+        <dl class="api">
+          <div><dt>Apply</dt><dd><code>applyPatch(doc, patch).newDocument</code></dd></div>
+          <div><dt>Compare</dt><dd><code>compare(before, after) → patch</code></dd></div>
+          <div><dt>Validate</dt><dd><code>validate(patch, doc) → error or undefined</code></dd></div>
+          <div><dt>Observe</dt><dd><code>generate(observe(doc)) → patch</code></dd></div>
+          <div><dt>Read</dt><dd><code>getValueByPointer(doc, "/user/name")</code></dd></div>
+        </dl>
+      </div>
+      <div class="col">
+        <h2>Where it fits</h2>
+        <ul class="fits">
+          <li><strong>HTTP PATCH APIs.</strong> Send <code>application/json-patch+json</code> instead of the whole resource.</li>
+          <li><strong>Streaming agent state to the UI.</strong> The <a href="https://docs.ag-ui.com/concepts/state#:~:text=fast%2Djson%2Dpatch">AG-UI protocol</a> sends state updates as JSON Patch deltas, and its client applies them with fast-json-patch.<span class="tag">AI agents</span></li>
+          <li><strong>Client and server sync.</strong> Observe a model, generate patches, send only what changed.</li>
+          <li><strong>Diffs, migrations and undo.</strong> <code>compare</code> two documents; pass <code>invertible</code> to get <code>test</code> guards you can reverse.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ruled" aria-labelledby="install">
+      <div class="wrap section install-section">
+        <h2 id="install">Install</h2>
+        <div class="installs">
+          <figure>
+            <figcaption>ES modules</figcaption>
+<pre><code>import jsonpatch from 'fast-json-patch';
+const { applyPatch, compare } = jsonpatch;</code></pre>
+            <p class="note">On 3.x, plain Node ESM needs the default import shown here. Named imports work in bundlers.</p>
+          </figure>
+          <figure>
+            <figcaption>CommonJS</figcaption>
+<pre><code>const { applyPatch, compare } = require('fast-json-patch');</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Script tag</figcaption>
+<pre><code>&lt;script src=&quot;https://cdn.jsdelivr.net/npm/fast-json-patch@<!--site:version-->3.1.3<!--/site-->/dist/fast-json-patch.min.js&quot;&gt;&lt;/script&gt;
+&lt;!-- exposes a global: jsonpatch --&gt;</code></pre>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-label="Used by">
+      <div class="wrap used">
+        <p class="eyebrow">Used by</p>
+        <ul class="users">
+          <li><a href="https://github.com/swagger-api/swagger-js">swagger-client</a></li>
+          <li><a href="https://github.com/ajv-validator/ajv-cli">ajv-cli</a></li>
+          <li><a href="https://docs.ag-ui.com/concepts/state">AG-UI protocol</a></li>
+          <li class="stat" id="downloads"><a href="https://www.npmjs.com/package/fast-json-patch">Downloads on npm</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap section cols" aria-label="Dependability">
+      <div class="col">
+        <h2>Easy to depend on</h2>
+        <ul class="depends">
+          <li>No runtime dependencies.</li>
+          <li>Releases built in CI from the tagged commit, published with npm provenance.</li>
+          <li>TypeScript types included.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a href="https://github.com/Starcounter-Jack/JSON-Patch/blob/master/LICENSE.txt">MIT licence</a>
+      <a href="https://github.com/Starcounter-Jack/JSON-Patch">GitHub</a>
+      <a href="https://www.npmjs.com/package/fast-json-patch">npm</a>
+      <a href="https://www.rfc-editor.org/rfc/rfc6902">RFC 6902</a>
+      <a href="https://jsonpatch.com/">jsonpatch.com</a>
+      <span class="since">Started at <a href="https://www.starcounter.com/">Starcounter</a> in 2013, to sync app state between server and browser.</span>
+    </div>
+  </footer>
+</body>
+</html>
