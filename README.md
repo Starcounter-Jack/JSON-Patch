@@ -1,27 +1,28 @@
-JSON-Patch
-===============
+⚡{±} fast-json-patch
+====================
 
-> A leaner and meaner implementation of JSON-Patch. Small footprint. High performance.
+> **Send the change, not the document.** Fast JSON Patch (RFC 6902) for JavaScript and TypeScript: apply, validate and generate patches, or observe an object and get its changes as patches. Small, dependency-free, tested against the [RFC 6902 community suite](https://github.com/json-patch/json-patch-tests).
+
+**Website:** [starcounter-jack.github.io/JSON-Patch](https://starcounter-jack.github.io/JSON-Patch/)
 
 [![Test](https://github.com/Starcounter-Jack/JSON-Patch/actions/workflows/test.yml/badge.svg)](https://github.com/Starcounter-Jack/JSON-Patch/actions/workflows/test.yml)
 [![npm downloads](https://img.shields.io/npm/dm/fast-json-patch.svg)](https://www.npmjs.com/package/fast-json-patch)
 
-With JSON-Patch, you can:
-- **apply** patches (arrays) and single operations on JS object
-- **validate** a sequence of patches
-- **observe** for changes and **generate** patches when a change is detected
-- **compare** two objects to obtain the difference
+With fast-json-patch, you can:
+- **apply** patches, or single operations, to JavaScript objects
+- **validate** a sequence of operations
+- **observe** an object and **generate** patches as it changes
+- **compare** two objects to get the patch between them
 
-Tested in Chromium, Firefox, WebKit, Deno and Node.js
+Tested in Chromium, Firefox, WebKit, Deno and Node.js.
 
 
-## Why you should use JSON-Patch
+## Why you should use JSON Patch
 
-JSON-Patch [(RFC6902)](http://tools.ietf.org/html/rfc6902) is a standard format that
-allows you to update a JSON document by sending the changes rather than the whole document.
-JSON Patch plays well with the HTTP PATCH verb (method) and REST style programming.
+JSON Patch ([RFC 6902](https://www.rfc-editor.org/rfc/rfc6902)) is a standard format for updating a JSON document by sending only the changes, not the whole document.
 
-Mark Nottingham has a [nice blog]( http://www.mnot.net/blog/2012/09/05/patch) about it.
+- **HTTP APIs.** It fits the `PATCH` method, as `application/json-patch+json`. Mark Nottingham has a [nice blog post](https://www.mnot.net/blog/2012/09/05/patch) about it.
+- **Real-time sync.** Over WebSockets or server-sent events: observe a model on one side, generate patches, apply them on the other. [Palindrom](https://github.com/Palindrom/Palindrom), built alongside this library at Starcounter, synced app state this way in the 2010s; today the [AG-UI protocol](https://docs.ag-ui.com/concepts/state) streams agent state to the UI the same way.
 
 
 ## Install

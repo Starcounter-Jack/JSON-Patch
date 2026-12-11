@@ -39,3 +39,7 @@ playwright-report/
 
 # Claude Code
 .claude/
+
+# Project site (served by GitHub Pages from master)
+site/
+index.html
