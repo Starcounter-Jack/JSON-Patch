@@ -1,3 +1,5 @@
+const RUN_BUTTON_CLASS = 'run_benchmarks';
+
 function benchmarkReporter(suite) {
   const label = suite.name ? `${suite.name} benchmarks` : 'benchmarks';
 
@@ -37,12 +39,26 @@ function benchmarkReporter(suite) {
 
   window.addEventListener('load', () => {
     document.body.append(
-      el('button', { onclick: () => suite.run() }, `Run ${label}`),
+      // async: the page can repaint between cycles, instead of freezing until the suite ends
+      el('button', { className: RUN_BUTTON_CLASS, onclick: () => suite.run({ async: true }) }, `Run ${label}`),
       el('p', {}, Benchmark.platform.toString()),
       table
     );
     renderBenchmark();
   });
 
+  // one render as each benchmark starts, outside its timed cycles, and one at the end
+  const renderOnStart = bench => bench.on('start', renderBenchmark);
+  suite.forEach(renderOnStart);
+  suite.on('add', event => renderOnStart(event.target));
   suite.on('complete', renderBenchmark);
+
+  // one run at a time: running again restarts a suite, and two suites would interleave
+  function setRunButtonsDisabled(disabled) {
+    for (const button of document.getElementsByClassName(RUN_BUTTON_CLASS)) {
+      button.disabled = disabled;
+    }
+  }
+  suite.on('start', () => setRunButtonsDisabled(true));
+  suite.on('complete abort', () => setRunButtonsDisabled(false));
 }
