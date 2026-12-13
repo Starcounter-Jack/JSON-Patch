@@ -14,14 +14,6 @@ const JSONtests = [
   }
 ];
 
-if (typeof Array.prototype.forEach != 'function') {
-  Array.prototype.forEach = function(callback) {
-    for (const i = 0; i < this.length; i++) {
-      callback.apply(this, [this[i], i, this]);
-    }
-  };
-}
-
 describe('json-patch-tests', function() {
   JSONtests.forEach(function(jsonTest) {
     describe(jsonTest.name, function() {
