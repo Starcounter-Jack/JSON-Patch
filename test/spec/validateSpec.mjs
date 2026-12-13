@@ -37,10 +37,10 @@ describe('validate', function() {
     expect(error).toBeUndefined();
   });
 
-  it('applyPatch should throw an error if the patch is not an array and validate is `true`', function() {
+  it('applyPatch should throw an error if the patch is an object and validate is `true`', function() {
     expect(() => jsonpatch.applyPatch({}, {}, true)).toThrow(new jsonpatch.JsonPatchError('Patch sequence must be an array', 'SEQUENCE_NOT_AN_ARRAY'));
   });
-  it('applyPatch should throw an error if the patch is not an array and validate is `true`', function() {
+  it('applyPatch should throw an error if the patch is null and validate is `true`', function() {
     expect(() => jsonpatch.applyPatch({}, null, true)).toThrow(new jsonpatch.JsonPatchError('Patch sequence must be an array', 'SEQUENCE_NOT_AN_ARRAY'));
   });
   it('applyPatch should throw list the index and the object of the faulty operation in the patch', function() {

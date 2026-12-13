@@ -292,7 +292,7 @@ describe('duplex', function() {
       }
       });
 
-    variantIt('should generate test and replace (double change, shallow object)', [
+    variantIt('should generate test and replace (double change, nested object)', [
       ['invertible = FALSE', false],
       ['invertible = TRUE', true]
     ], function (testInvertible) {
@@ -564,7 +564,7 @@ describe('duplex', function() {
       expect(obj2).toEqualInJson(obj);
     });
 
-    variantIt('should generate test and replace (double change, shallow object)', [
+    variantIt('should generate test and remove in descending index order (array items removed)', [
       ['invertible = FALSE', false],
       ['invertible = TRUE', true]
     ], function (testInvertible) {
@@ -1993,7 +1993,7 @@ describe('duplex', function() {
     });
   });
 
-  describe('compare', function() {
+  describe('compare, basic usage', function() {
     it('should return patch difference between objects', function() {
       const obj = {
         firstName: 'Albert',
