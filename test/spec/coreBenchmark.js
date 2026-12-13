@@ -8,7 +8,7 @@ if (typeof Benchmark === 'undefined') {
 
 
 
-const coreSuite = new Benchmark.Suite;
+const coreSuite = new Benchmark.Suite('core');
 coreSuite.add('add operation', {
     setup: function(){
         const obj = {

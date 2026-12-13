@@ -12,7 +12,7 @@ if (typeof Benchmark === 'undefined') {
   global.benchmarkResultsToConsole = require('./../lib/benchmark_console_reporter.js').benchmarkResultsToConsole;
 }
 
-const duplexSuite = new Benchmark.Suite();
+const duplexSuite = new Benchmark.Suite('duplex');
 duplexSuite.add('generate operation', {
   setup: function() {
     const obj = {

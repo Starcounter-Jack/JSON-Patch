@@ -1,4 +1,6 @@
 function benchmarkReporter(suite) {
+  const label = suite.name ? `${suite.name} benchmarks` : 'benchmarks';
+
   function el(tag, props, ...children) {
     const element = Object.assign(document.createElement(tag), props);
     element.append(...children);
@@ -23,10 +25,11 @@ function benchmarkReporter(suite) {
     return el('td', {}, 'ready');
   }
 
-  const table = el('table', { id: 'test_results' });
+  const table = el('table', { className: 'test_results' });
 
   function renderBenchmark() {
     table.replaceChildren(
+      el('caption', {}, label),
       el('tr', {}, el('th', {}, 'Test'), el('th', {}, 'Ops/sec')),
       ...Array.from(suite, bench => el('tr', {}, el('td', {}, bench.name), resultCell(bench)))
     );
@@ -34,7 +37,7 @@ function benchmarkReporter(suite) {
 
   window.addEventListener('load', () => {
     document.body.append(
-      el('button', { onclick: () => suite.run() }, 'Run benchmark'),
+      el('button', { onclick: () => suite.run() }, `Run ${label}`),
       el('p', {}, Benchmark.platform.toString()),
       table
     );
