@@ -1,9 +1,6 @@
+// In Node, `observe` only needs `window.addEventListener` and `removeEventListener`
 if (typeof window === 'undefined') {
-  const jsdom = require("jsdom");
-  const { JSDOM } = jsdom;
-  const dom = new JSDOM();
-  global.window = dom.window;
-  global.document = dom.window.document;
+  global.window = new EventTarget();
 }
 
 if (typeof jsonpatch === 'undefined') {
