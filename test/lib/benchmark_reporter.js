@@ -9,6 +9,10 @@ function benchmarkReporter(suite) {
     if (bench.running) {
       return el('td', {}, 'running…');
     }
+    // Benchmark.js catches an error thrown by a benchmark and leaves hz at 0
+    if (bench.error) {
+      return el('td', { className: 'test_error' }, `failed: ${bench.error}`);
+    }
     if (bench.hz) {
       const opsPerSec = Benchmark.formatNumber(bench.hz.toFixed(bench.hz < 100 ? 2 : 0));
       return el('td', { title: `Ran ${Benchmark.formatNumber(bench.count)} times in ${bench.times.cycle.toFixed(3)} seconds.` },
