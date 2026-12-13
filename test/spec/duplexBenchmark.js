@@ -111,7 +111,7 @@ duplexSuite.add('compare operation', {
 
 duplexSuite.add('compare operation same but deep objects', {
   setup: function() {
-    const depth = 10;
+    let depth = 10;
 
     function shallowObj() {
       return {
@@ -130,7 +130,7 @@ duplexSuite.add('compare operation same but deep objects', {
       };
     }
     const obj = shallowObj();
-    const node = obj;
+    let node = obj;
     while (depth-- > 0) {
       node.nested = shallowObj();
       node = node.nested;
@@ -241,7 +241,7 @@ duplexSuite.add('compare operation, invertible = true', {
 
 duplexSuite.add('compare operation same but deep objects, invertible = true', {
   setup: function() {
-    const depth = 10;
+    let depth = 10;
 
     function shallowObj() {
       return {
@@ -260,7 +260,7 @@ duplexSuite.add('compare operation same but deep objects, invertible = true', {
       };
     }
     const obj = shallowObj();
-    const node = obj;
+    let node = obj;
     while (depth-- > 0) {
       node.nested = shallowObj();
       node = node.nested;
