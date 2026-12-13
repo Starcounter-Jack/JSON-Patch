@@ -29,7 +29,8 @@ describe('json-patch-tests', function() {
         if (test.disabled) {
           return;
         }
-        const testName = test.comment || test.error || JSON.stringify(test.patch);
+        // Some tests share a patch and differ only in `doc`, so the doc is part of the fallback name
+        const testName = test.comment || test.error || JSON.stringify(test.patch) + ' on ' + JSON.stringify(test.doc);
         if (test.expected) {
           it('should succeed: ' + testName, function() {
             const results = jsonpatch.applyPatch(test.doc, test.patch, true);
