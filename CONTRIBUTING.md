@@ -33,18 +33,14 @@ To run *Benchmark.js* performance tests, press "Run Tests" button.
  - Testing **`duplex`** only: `npm run bench-duplex`
 
 
-## Releasing a new version
+## Releasing a new 2.x version
 
-**The release is done from `master` branch.**
+**2.x is released from the `v2` branch**, under the npm dist-tag `latest-2`, so `latest` stays on 3.x. On Node 17 or newer, webpack 4 needs `export NODE_OPTIONS=--openssl-legacy-provider`.
 
-1. Don't break too much. See [how many projects depend on this](https://www.npmjs.com/browse/depended/fast-json-patch).
-2. Make sure that the browser tests pass in Chrome, Firefox, Edge and IE
-3. Make sure that the NodeJS tests pass `npm install && npm run test`
-4. Transpile by executing `npm run tsc`.
-5. Execute `webpack` to bundle and minify.
-6. Execute `npm version`like (`npm version [ major | minor | patch | premajor | preminor | prepatch | prerelease]`)
-7. Call `git push` to push the changes to `origin master`
-8. Call `git push --tags` to push the tag to `origin master`
-9. Call `npm publish` to push the new version to NPM. [Read more](https://docs.npmjs.com/getting-started/publishing-npm-packages)
-10. Call `npm view fast-json-patch dist-tags` to verify that the new version was published in NPM.
-11. Explain the changes (at least a summary of the commit log) in [GitHub Releases](https://github.com/Starcounter-Jack/JSON-Patch/releases).
+1. Make sure that the tests pass: `npm ci && npm test`. `npm test` rewrites `test/spec/webpack/importSpec.build.js`; restore it with `git restore test`, as `npm version` needs a clean tree.
+2. Execute `npm version patch --ignore-scripts=false`. Its `version` script builds `dist/` and adds it to the version commit. `.npmrc` sets `ignore-scripts=true`, which would skip that script, and `sign-git-tag=true`, so the tag is signed with your GPG key.
+3. Push the version commit to a branch, open a pull request to `v2`, and merge it with "Create a merge commit", so the tagged commit is on `v2`.
+4. Call `git push origin v<version>` to push the tag. It starts this branch's [Release workflow](.github/workflows/release.yml).
+5. Approve the `publish` job, check the staged version (its integrity, and that its tag is `latest-2`), and approve it on npm with 2FA, as in [`CONTRIBUTING.md` on `master`](https://github.com/Starcounter-Jack/JSON-Patch/blob/master/CONTRIBUTING.md#releasing-a-new-version). Don't run `npm publish` yourself.
+6. Call `npm view fast-json-patch dist-tags` to verify that `latest-2` moved and `latest` didn't.
+7. Explain the changes in [GitHub Releases](https://github.com/Starcounter-Jack/JSON-Patch/releases), without "Set as the latest release".

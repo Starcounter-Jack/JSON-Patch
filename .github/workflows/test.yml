@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  push:
+    branches: [v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # webpack 4 hashes with MD4, which OpenSSL 3 (Node 17+) has only in its
+      # legacy provider
+      NODE_OPTIONS: --openssl-legacy-provider
+    steps:
+      # Actions are pinned to full commit SHAs, as tags can be moved
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      # So a broken build fails here and not in `npm version`
+      - run: npm run build
