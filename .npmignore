@@ -4,6 +4,7 @@ examples/
 test/
 !*.d.ts
 src/*
+/index.ts
 tsconfig.json
 
 # Mac OS X
