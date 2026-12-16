@@ -5,6 +5,8 @@ test/
 !*.d.ts
 src/*
 /index.ts
+/jasmine-run.mjs
+/tsc-to-mjs.sh
 tsconfig.json
 
 # Mac OS X
