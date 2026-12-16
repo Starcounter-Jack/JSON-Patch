@@ -1,4 +1,4 @@
-/*! fast-json-patch, version: 3.1.3 */
+/*! fast-json-patch, version: 3.1.4 */
 var jsonpatch = (function() {
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __commonJS = function(cb, mod) {
