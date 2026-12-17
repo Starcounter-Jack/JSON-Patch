@@ -53,4 +53,4 @@ To run *Benchmark.js* performance tests, press "Run Tests" button.
 8. Approve the staged version with 2FA, in the package's "Staged Packages" tab on npmjs.com or with `npm stage approve <stage-id>` (`npm stage list fast-json-patch` shows the id). Check first that its integrity matches the run summary; `npm stage download <stage-id>` gets the tarball for a closer look.
 9. Call `npm view fast-json-patch dist-tags` to verify that the new version was published in NPM.
 10. Explain the changes (at least a summary of the commit log) in [GitHub Releases](https://github.com/Starcounter-Jack/JSON-Patch/releases).
-11. Update the project page: run `npm run site` to refresh the version, size and release date in `index.html`, and merge the change to `master` through a pull request.
+11. Update the project page: publishing the GitHub Release starts the [Site workflow](.github/workflows/site.yml). It runs `npm run site` to refresh the version, size and release date in `index.html`, and commits the result to a `site/v<version>` branch. Open a pull request from that branch (the run summary links to it) and merge it to `master`.
