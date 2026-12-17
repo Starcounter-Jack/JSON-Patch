@@ -21,5 +21,15 @@ describe('CommonJS', function () {
             expect(jsonpatch.generate).withContext("generate should be a method within the object").toBeDefined();
             expect(jsonpatch.compare).withContext("compare should be a method within the object").toBeDefined();
         });
+
+        it('should export everything commonjs/core.js and commonjs/duplex.js export, and the path helpers', function () {
+            const core = require('../../../commonjs/core.js');
+            const duplex = require('../../../commonjs/duplex.js');
+            const helpers = require('../../../commonjs/helpers.js');
+            expect(jsonpatch).toEqual(jasmine.objectContaining(Object.assign({}, core, duplex, {
+                escapePathComponent: helpers.escapePathComponent,
+                unescapePathComponent: helpers.unescapePathComponent
+            })));
+        });
     });
 });
