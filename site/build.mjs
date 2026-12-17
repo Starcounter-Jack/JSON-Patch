@@ -7,9 +7,11 @@
 // the date of the latest release from the npm registry.
 //
 // GitHub Pages serves master's root as it is, so `index.html` is committed.
-// Nothing runs this script automatically: run it after each release is
-// published (see "Releasing a new version" in CONTRIBUTING.md) and commit the
-// result.
+// The Site workflow (.github/workflows/site.yml) runs this script when a
+// GitHub Release is published, and commits the result to a `site/v<version>`
+// branch for a pull request (see "Releasing a new version" in
+// CONTRIBUTING.md). Run by hand, it rewrites `index.html` in place: discard
+// or commit the change.
 //
 // Usage: npm run site
 
