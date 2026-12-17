@@ -77,6 +77,7 @@ h1, h2, p { margin: 0; }
 .band { background: var(--band); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .band + .band, .band + footer { border-top: 0; }
 .ruled { border-top: 1px solid var(--rule); }
+.band + .ruled { border-top: 0; }
 .section { padding-top: 64px; padding-bottom: 64px; }
 h2 { font-size: clamp(26px, 4vw, 32px); font-weight: 600; line-height: 1.2; }
 .eyebrow { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -164,14 +165,16 @@ h1 { font-size: clamp(38px, 7vw, 56px); line-height: 1.05; font-weight: 600; let
 .tag { float: right; margin: 2px 0 0 8px; font-family: var(--mono); font-size: 12px; font-weight: 600; line-height: 20px; padding: 0 8px; border-radius: 6px; background: var(--ink); color: var(--on-ink); }
 .fits code, .note code { font-size: 0.92em; }
 
-/* Used by strip */
-.used { padding-top: 40px; padding-bottom: 40px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; }
+/* Used by strip: names only, each linking to the docs or code that shows the use */
+.used { padding-top: 40px; padding-bottom: 40px; display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: center; }
 .used .eyebrow { flex: 0 0 auto; }
-.users { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 40px; font-size: 18px; font-weight: 500; flex: 1 1 600px; align-items: center; }
-.users a { text-decoration: none; }
+.users { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 40px; flex: 1 1 600px; }
+.users a { font-size: 18px; font-weight: 500; text-decoration: none; }
 .users a:hover { text-decoration: underline; }
-.users .stat { color: var(--muted); font-weight: 400; }
-.users .stat img { vertical-align: middle; }
+.users .via { font-size: 14px; color: var(--muted); }
+.used .stat { flex: 1 1 100%; font-size: 14px; color: var(--muted); }
+.used .stat a { color: var(--muted); }
+.used .stat img { vertical-align: middle; }
 
 /* Install */
 .install-section { display: flex; flex-direction: column; gap: 24px; }
@@ -196,6 +199,7 @@ footer .since { margin-left: auto; font-family: var(--mono); }
   .section { padding-top: 48px; padding-bottom: 48px; }
   .lead { font-size: 17px; }
   .facts dd { font-size: 22px; }
+  .users { gap: 12px 28px; }
   .install code { font-size: 14px; }
   footer .since { margin-left: 0; }
 }
