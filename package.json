@@ -1,6 +1,6 @@
 {
     "name": "fast-json-patch",
-    "version": "3.1.4",
+    "version": "3.2.0",
     "description": "Fast JSON Patch (RFC 6902) for JavaScript and TypeScript: apply, validate and generate patches, or observe an object and get its changes as patches. Small, dependency-free, tested against the RFC 6902 community suite.",
     "homepage": "https://starcounter-jack.github.io/JSON-Patch/",
     "keywords": [
