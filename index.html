@@ -32,7 +32,7 @@
         <a href="https://github.com/Starcounter-Jack/JSON-Patch#readme">Docs</a>
       </nav>
       <div class="meta">
-        <span class="pill">v<!--site:version-->3.1.3<!--/site--></span>
+        <span class="pill">v<!--site:version-->3.1.4<!--/site--></span>
         <a href="https://github.com/Starcounter-Jack/JSON-Patch">GitHub</a>
         <a href="https://www.npmjs.com/package/fast-json-patch">npm</a>
       </div>
@@ -68,10 +68,10 @@
 <pre class="call">applyPatch(document, patch).newDocument</pre>
       </figure>
       <dl class="facts">
-        <div><dt>min + gzip, ESM</dt><dd><!--site:size--><abbr title="4,004 bytes: the ESM build, bundled, minified and gzipped. 1 KB = 1,024 bytes">3.9 KB</abbr><!--/site--></dd></div>
+        <div><dt>min + gzip, ESM</dt><dd><!--site:size--><abbr title="4,019 bytes: the ESM build, bundled, minified and gzipped. 1 KB = 1,024 bytes">3.9 KB</abbr><!--/site--></dd></div>
         <div><dt>runtime dependencies</dt><dd>0</dd></div>
         <div><dt>npm packages depend on it</dt><dd><abbr title="npm, as of Dec 11, 2026">1,139</abbr></dd></div>
-        <div><!--site:latest--><dt>3.1.3 released</dt><dd><time datetime="2026-12-08">Dec 8, 2026</time></dd><!--/site--></div>
+        <div><!--site:latest--><dt>3.1.4 released</dt><dd><time datetime="2026-12-16">Dec 16, 2026</time></dd><!--/site--></div>
       </dl>
     </section>
 
@@ -114,6 +114,21 @@
       </div>
     </section>
 
+    <section class="band" aria-label="Used by">
+      <div class="wrap used">
+        <p class="eyebrow">Used by</p>
+        <ul class="users">
+          <li><a href="https://docs.ag-ui.com/concepts/state#:~:text=fast%2Djson%2Dpatch">AG-UI</a></li>
+          <li><a href="https://github.com/CopilotKit/CopilotKit">CopilotKit</a> <span class="via">via AG-UI</span></li>
+          <li><a href="https://github.com/TanStack/ai">TanStack AI</a></li>
+          <li><a href="https://github.com/grafana/grafana">Grafana</a></li>
+          <li><a href="https://github.com/swagger-api/swagger-js">swagger-client</a></li>
+          <li><a href="https://github.com/ajv-validator/ajv-cli">ajv-cli</a></li>
+        </ul>
+        <p class="stat"><a id="downloads" href="https://www.npmjs.com/package/fast-json-patch">Downloads on npm</a></p>
+      </div>
+    </section>
+
     <section class="ruled" aria-labelledby="install">
       <div class="wrap section install-section">
         <h2 id="install">Install</h2>
@@ -130,33 +145,23 @@ const { applyPatch, compare } = jsonpatch;</code></pre>
           </figure>
           <figure>
             <figcaption>Script tag</figcaption>
-<pre><code>&lt;script src=&quot;https://cdn.jsdelivr.net/npm/fast-json-patch@<!--site:version-->3.1.3<!--/site-->/dist/fast-json-patch.min.js&quot;&gt;&lt;/script&gt;
+<pre><code>&lt;script src=&quot;https://cdn.jsdelivr.net/npm/fast-json-patch@<!--site:version-->3.1.4<!--/site-->/dist/fast-json-patch.min.js&quot;&gt;&lt;/script&gt;
 &lt;!-- exposes a global: jsonpatch --&gt;</code></pre>
           </figure>
         </div>
       </div>
     </section>
 
-    <section class="band" aria-label="Used by">
-      <div class="wrap used">
-        <p class="eyebrow">Used by</p>
-        <ul class="users">
-          <li><a href="https://github.com/swagger-api/swagger-js">swagger-client</a></li>
-          <li><a href="https://github.com/ajv-validator/ajv-cli">ajv-cli</a></li>
-          <li><a href="https://docs.ag-ui.com/concepts/state">AG-UI protocol</a></li>
-          <li class="stat" id="downloads"><a href="https://www.npmjs.com/package/fast-json-patch">Downloads on npm</a></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="wrap section cols" aria-label="Dependability">
-      <div class="col">
-        <h2>Easy to depend on</h2>
-        <ul class="depends">
-          <li>No runtime dependencies.</li>
-          <li>Releases built in CI from the tagged commit, published with npm provenance.</li>
-          <li>TypeScript types included.</li>
-        </ul>
+    <section class="ruled" aria-label="Dependability">
+      <div class="wrap section cols">
+        <div class="col">
+          <h2>Easy to depend on</h2>
+          <ul class="depends">
+            <li>No runtime dependencies.</li>
+            <li>Releases built in CI from the tagged commit, published with npm provenance.</li>
+            <li>TypeScript types included.</li>
+          </ul>
+        </div>
       </div>
     </section>
   </main>
