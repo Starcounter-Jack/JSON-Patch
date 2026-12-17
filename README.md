@@ -74,7 +74,7 @@ In standard Node, the below code uses this library as a CommonJS module:
 
 ```js
 const { applyOperation } = require('fast-json-patch');
-const applyOperation = require('fast-json-patch').applyOperation;
+const jsonpatch = require('fast-json-patch');
 ```
 
 ## Directories
