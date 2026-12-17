@@ -1,4 +1,4 @@
-/*! fast-json-patch, version: 3.1.4 */
+/*! fast-json-patch, version: 3.2.0 */
 var jsonpatch = (function() {
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __commonJS = function(cb, mod) {
@@ -711,12 +711,21 @@ var jsonpatch = (function() {
   var require_index = __commonJS({
     "index.js": function(exports) {
       var core = require_core();
-      Object.assign(exports, core);
       var duplex = require_duplex();
-      Object.assign(exports, duplex);
       var helpers = require_helpers();
       exports.JsonPatchError = helpers.PatchError;
       exports.deepClone = helpers._deepClone;
+      exports.getValueByPointer = core.getValueByPointer;
+      exports.applyOperation = core.applyOperation;
+      exports.applyPatch = core.applyPatch;
+      exports.applyReducer = core.applyReducer;
+      exports.validator = core.validator;
+      exports.validate = core.validate;
+      exports._areEquals = core._areEquals;
+      exports.unobserve = duplex.unobserve;
+      exports.observe = duplex.observe;
+      exports.generate = duplex.generate;
+      exports.compare = duplex.compare;
       exports.escapePathComponent = helpers.escapePathComponent;
       exports.unescapePathComponent = helpers.unescapePathComponent;
     }
