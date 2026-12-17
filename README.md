@@ -56,11 +56,11 @@ In [browsers that support ECMAScript modules](https://caniuse.com/#feat=es6-modu
 
 ### In Node.js
 
-In Node 12+ with `--experimental-modules` flag, the below code uses this library as an ECMAScript module:
+In Node.js ECMAScript modules, import the package by its name. Named imports and `import * as` are the preferred forms; under Node's own loader they need version 3.2.0 or newer:
 
 ```js
-import * as jsonpatch from 'fast-json-patch/index.mjs';
-import { applyOperation } from 'fast-json-patch/index.mjs';
+import { applyOperation } from 'fast-json-patch';
+import * as jsonpatch from 'fast-json-patch';
 ```
 
 In Webpack (and most surely other bundlers based on Babel), the below code uses this library as an ECMAScript module:
