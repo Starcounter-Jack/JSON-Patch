@@ -9,9 +9,9 @@ test('Jasmine suite passes', async ({ page }) => {
   page.on('pageerror', error => pageErrors.push(error.message));
 
   await page.goto('/test/index.html');
-  await page.waitForFunction(() => window.jsApiReporter && window.jsApiReporter.finished);
+  await page.waitForFunction(() => window.specResults && window.specResults.finished);
 
-  const specs = await page.evaluate(() => window.jsApiReporter.specs());
+  const specs = await page.evaluate(() => window.specResults.specs);
   const failed = specs
     .filter(spec => spec.status === 'failed')
     .map(spec => `${spec.fullName}: ${spec.failedExpectations.map(e => e.message).join('; ')}`);
