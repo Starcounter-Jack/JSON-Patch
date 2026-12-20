@@ -9,8 +9,15 @@
 
   <script src="../node_modules/jasmine-core/lib/jasmine-core/jasmine.js"></script>
   <script src="../node_modules/jasmine-core/lib/jasmine-core/jasmine-html.js"></script>
-  <script src="../node_modules/jasmine-core/lib/jasmine-core/boot0.js"></script>
-  <script src="../node_modules/jasmine-core/lib/jasmine-core/boot1.js"></script>
+  <script src="../node_modules/jasmine-core/lib/jasmine-core/boot.js"></script>
+  <script>
+    // Collects the results for test/browser/jasmine.spec.js
+    window.specResults = { finished: false, specs: [] };
+    jasmine.getEnv().addReporter({
+      specDone: result => window.specResults.specs.push(result),
+      jasmineDone: () => { window.specResults.finished = true; },
+    });
+  </script>
 
   <!-- include Benchmark.js -->
   <script src="../node_modules/lodash/lodash.min.js"></script>
