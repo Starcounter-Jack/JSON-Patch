@@ -40,7 +40,7 @@
         "event-target-shim": "^5.0.1",
         "fast-deep-equal": "^2.0.1",
         "http-server": "^14.1.1",
-        "jasmine": "^7.0.0",
+        "jasmine": "^7.1.0",
         "typescript": "~3.5.2"
     },
     "scripts": {
