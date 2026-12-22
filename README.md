@@ -203,17 +203,21 @@ Returns the value.
 
 #### `jsonpatch.observe(document: any, callback?: Function): Observer`
 
-Sets up an deep observer on `document` that listens for changes in object tree. When changes are detected, the optional
-callback is called with the generated patches array as the parameter.
+Creates an observer for changes in the object tree of `document`. If an optional callback is supplied, it is called with the
+generated patches whenever a check finds changes.
+
+In a browser, mouse, keyboard and change events schedule such checks. In Node.js (and after programmatic mutations in a
+browser), call `generate(observer)` to check for changes. The observer does not continuously poll for changes. Calling
+`unobserve(document, observer)` also checks for pending changes before detaching the observer.
 
 Returns `observer`.
 
-#### `jsonpatch.generate(document: any, observer: Observer, invertible = false): Operation[]`
+#### `jsonpatch.generate(observer: Observer, invertible = false): Operation[]`
 
-If there are pending changes in `obj`, returns them synchronously. If a `callback` was defined in `observe`
+If there are pending changes in the observed document, returns them synchronously. If a `callback` was defined in `observe`
 method, it will be triggered synchronously as well. If `invertible` is true, then each change will be preceded by a test operation of the value before the change.
 
-If there are no pending changes in `obj`, returns an empty array (length 0).
+If there are no pending changes, returns an empty array (length 0).
 
 Example:
 
