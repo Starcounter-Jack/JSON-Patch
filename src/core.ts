@@ -288,7 +288,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
           key = obj.length;
         }
         else {
-          if (validateOperation && !isInteger(key)) {
+          if (validateOperation && !/^(0|[1-9]\d*)$/.test(key)) {
             throw new JsonPatchError("Expected an unsigned base-10 integer value, making the new referenced value the array element with the zero-based index", "OPERATION_PATH_ILLEGAL_ARRAY_INDEX", index, operation, document);
           } // only parse key when it's an integer for `arr.prop` to work
           else if(isInteger(key)) {
