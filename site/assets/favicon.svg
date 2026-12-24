@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <style>.b{stroke:#15171A}@media (prefers-color-scheme:dark){.b{stroke:#ECEDEF}}</style>
+  <!-- {±}: braces around a plus (add) over a minus (remove) -->
+  <path class="b" d="M30 8 C18 8 17 15 17 25 L17 41 C17 47 13 50 7 50 C13 50 17 53 17 59 L17 75 C17 85 18 92 30 92" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="b" d="M70 8 C82 8 83 15 83 25 L83 41 C83 47 87 50 93 50 C87 50 83 53 83 59 L83 75 C83 85 82 92 70 92" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 22 L50 46 M38 34 L62 34" stroke="#17803D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M38 66 L62 66" stroke="#C4302B" stroke-width="12" stroke-linecap="round"/>
+</svg>

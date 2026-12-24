@@ -1,0 +1,158 @@
+name: Site
+
+# When a GitHub Release is published (after its version is on npm), refreshes
+# the generated values in the project home page (`npm run site`) and commits
+# the result to a new `site/v<version>` branch. GitHub Pages serves master's
+# root, and master takes changes only through pull requests, so a maintainer
+# opens the pull request from that branch: the run summary links to it.
+# Run it by hand (workflow_dispatch) for a release published before this
+# workflow was on master, or after deleting a branch from a failed attempt.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+# An explicit `bash` runs steps with `-eo pipefail`, so a failure anywhere in
+# a pipeline fails the step
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The same Node as the Release workflow: `min-release-age` in `.npmrc`
+  # needs npm >= 11.10.0, or `npm ci` silently skips the delay
+  NODE_VERSION: '>=24.22.0 <25'
+  # The page is built from this branch, and the pull request goes to it
+  BASE_BRANCH: master
+  BRANCH_PREFIX: site/v
+
+jobs:
+  # Runs the dev dependencies (esbuild, for the size), so it gets no write
+  # token: it only hands the rebuilt page to the next job
+  build:
+    # A pre-release isn't the latest release, so the page doesn't show it
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      version: ${{ steps.version.outputs.version }}
+      base: ${{ steps.version.outputs.base }}
+    steps:
+      # Actions are pinned to full commit SHAs, as tags can be moved
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE_BRANCH }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # The page shows the version in `package.json`, so it must be the
+      # released one, and already on npm, or the page says "Not released yet"
+      - name: Check the version is released
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_EVENT_NAME" = release ] && [ "$TAG" != "v$version" ]; then
+            echo "Release $TAG does not match $BASE_BRANCH's package.json (v$version)"
+            exit 1
+          fi
+          if ! curl -fsS -o /dev/null "https://registry.npmjs.org/fast-json-patch/$version"; then
+            echo "fast-json-patch@$version is not on npm"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run site
+      - name: Check the page changed
+        id: diff
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "index.html is up to date" >> "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff -- index.html
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: index.html
+          if-no-files-found: error
+
+  # Runs no dependency code: creates the branch and commits the page through
+  # the GitHub API, which signs the commit
+  branch:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+      BASE: ${{ needs.build.outputs.base }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+      # Fails if the branch exists: delete it to run again
+      - name: Create the branch
+        run: |
+          branch="$BRANCH_PREFIX$VERSION"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/heads/$branch" -f sha="$BASE" > /dev/null
+      # `expectedHeadOid` makes the commit fail if the branch moved since
+      - name: Commit the page
+        id: commit
+        run: |
+          branch="$BRANCH_PREFIX$VERSION"
+          jq -n \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --arg branch "$branch" \
+            --arg base "$BASE" \
+            --arg headline "site: show $VERSION as the latest release" \
+            --rawfile page index.html \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                message: { headline: $headline },
+                expectedHeadOid: $base,
+                fileChanges: { additions: [ { path: "index.html", contents: ($page | @base64) } ] }
+              } }
+            }' \
+            | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.url' > commit-url.txt
+          # Without a commit URL, the commit wasn't made, whatever `gh` returned
+          if ! grep -q '^https://' commit-url.txt; then
+            echo "No commit made: $(cat commit-url.txt)"
+            exit 1
+          fi
+      # Only the branch this run created, so a re-run doesn't find it in the way
+      - name: Delete the branch if the commit failed
+        if: failure() && steps.commit.outcome == 'failure'
+        run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH_PREFIX$VERSION"
+      # GitHub fills in a pull request's title and body from the compare
+      # page's `title` and `body` query parameters
+      - name: Link to the pull request
+        run: |
+          branch="$BRANCH_PREFIX$VERSION"
+          repo_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          title="site: show $VERSION as the latest release"
+          body="The project page's version, size, release date and dependents count for [$VERSION]($repo_url/releases/tag/v$VERSION), from \`npm run site\` on \`$BASE_BRANCH\` at $BASE.
+
+          Committed by the [Site workflow]($repo_url/actions/runs/$GITHUB_RUN_ID)."
+          query="$(jq -rn --arg title "$title" --arg body "$body" '"title=\($title | @uri)&body=\($body | @uri)"')"
+          {
+            echo "Committed to \`$branch\`: $(cat commit-url.txt)"
+            echo
+            echo "[Open the pull request]($repo_url/compare/$BASE_BRANCH...$branch?expand=1&$query), with its title and description filled in"
+          } >> "$GITHUB_STEP_SUMMARY"

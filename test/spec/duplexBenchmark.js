@@ -1,9 +1,6 @@
+// In Node, `observe` only needs `window.addEventListener` and `removeEventListener`
 if (typeof window === 'undefined') {
-  const jsdom = require("jsdom");
-  const { JSDOM } = jsdom;
-  const dom = new JSDOM();
-  global.window = dom.window;
-  global.document = dom.window.document;
+  global.window = new EventTarget();
 }
 
 if (typeof jsonpatch === 'undefined') {
@@ -15,7 +12,7 @@ if (typeof Benchmark === 'undefined') {
   global.benchmarkResultsToConsole = require('./../lib/benchmark_console_reporter.js').benchmarkResultsToConsole;
 }
 
-const duplexSuite = new Benchmark.Suite();
+const duplexSuite = new Benchmark.Suite('duplex');
 duplexSuite.add('generate operation', {
   setup: function() {
     const obj = {
@@ -114,7 +111,7 @@ duplexSuite.add('compare operation', {
 
 duplexSuite.add('compare operation same but deep objects', {
   setup: function() {
-    const depth = 10;
+    let depth = 10;
 
     function shallowObj() {
       return {
@@ -133,7 +130,7 @@ duplexSuite.add('compare operation same but deep objects', {
       };
     }
     const obj = shallowObj();
-    const node = obj;
+    let node = obj;
     while (depth-- > 0) {
       node.nested = shallowObj();
       node = node.nested;
@@ -244,7 +241,7 @@ duplexSuite.add('compare operation, invertible = true', {
 
 duplexSuite.add('compare operation same but deep objects, invertible = true', {
   setup: function() {
-    const depth = 10;
+    let depth = 10;
 
     function shallowObj() {
       return {
@@ -263,7 +260,7 @@ duplexSuite.add('compare operation same but deep objects, invertible = true', {
       };
     }
     const obj = shallowObj();
-    const node = obj;
+    let node = obj;
     while (depth-- > 0) {
       node.nested = shallowObj();
       node = node.nested;

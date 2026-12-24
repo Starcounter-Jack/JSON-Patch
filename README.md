@@ -1,26 +1,28 @@
-JSON-Patch
-===============
+⚡{±} fast-json-patch
+====================
 
-> A leaner and meaner implementation of JSON-Patch. Small footprint. High performance.
+> **Send the change, not the document.** Fast JSON Patch (RFC 6902) for JavaScript and TypeScript: apply, validate and generate patches, or observe an object and get its changes as patches. Small, dependency-free, tested against the [RFC 6902 community suite](https://github.com/json-patch/json-patch-tests).
 
-[![Build Status](https://travis-ci.org/Starcounter-Jack/JSON-Patch.svg?branch=master)](https://travis-ci.org/Starcounter-Jack/JSON-Patch)
+**Website:** [starcounter-jack.github.io/JSON-Patch](https://starcounter-jack.github.io/JSON-Patch/)
 
-With JSON-Patch, you can:
-- **apply** patches (arrays) and single operations on JS object
-- **validate** a sequence of patches
-- **observe** for changes and **generate** patches when a change is detected
-- **compare** two objects to obtain the difference
+[![Test](https://github.com/Starcounter-Jack/JSON-Patch/actions/workflows/test.yml/badge.svg)](https://github.com/Starcounter-Jack/JSON-Patch/actions/workflows/test.yml)
+[![npm downloads](https://img.shields.io/npm/dm/fast-json-patch.svg)](https://www.npmjs.com/package/fast-json-patch)
 
-Tested in Firefox, Chrome, Edge, Safari, IE11, Deno and Node.js
+With fast-json-patch, you can:
+- **apply** patches, or single operations, to JavaScript objects
+- **validate** a sequence of operations
+- **observe** an object and **generate** patches as it changes
+- **compare** two objects to get the patch between them
+
+Tested in Chromium, Firefox, WebKit, Deno and Node.js.
 
 
-## Why you should use JSON-Patch
+## Why you should use JSON Patch
 
-JSON-Patch [(RFC6902)](http://tools.ietf.org/html/rfc6902) is a standard format that
-allows you to update a JSON document by sending the changes rather than the whole document.
-JSON Patch plays well with the HTTP PATCH verb (method) and REST style programming.
+JSON Patch ([RFC 6902](https://www.rfc-editor.org/rfc/rfc6902)) is a standard format for updating a JSON document by sending only the changes, not the whole document.
 
-Mark Nottingham has a [nice blog]( http://www.mnot.net/blog/2012/09/05/patch) about it.
+- **HTTP APIs.** It fits the `PATCH` method, as `application/json-patch+json`. Mark Nottingham has a [nice blog post](https://www.mnot.net/blog/2012/09/05/patch) about it.
+- **Real-time sync.** Over WebSockets or server-sent events: observe a model on one side, generate patches, apply them on the other. [Palindrom](https://github.com/Palindrom/Palindrom), built alongside this library at Starcounter, synced app state this way in the 2010s; today the [AG-UI protocol](https://docs.ag-ui.com/concepts/state) streams agent state to the UI the same way.
 
 
 ## Install
@@ -54,11 +56,11 @@ In [browsers that support ECMAScript modules](https://caniuse.com/#feat=es6-modu
 
 ### In Node.js
 
-In Node 12+ with `--experimental-modules` flag, the below code uses this library as an ECMAScript module:
+In Node.js ECMAScript modules, import the package by its name. Named imports and `import * as` are the preferred forms; under Node's own loader they need version 3.2.0 or newer:
 
 ```js
-import * as jsonpatch from 'fast-json-patch/index.mjs';
-import { applyOperation } from 'fast-json-patch/index.mjs';
+import { applyOperation } from 'fast-json-patch';
+import * as jsonpatch from 'fast-json-patch';
 ```
 
 In Webpack (and most surely other bundlers based on Babel), the below code uses this library as an ECMAScript module:
@@ -72,7 +74,7 @@ In standard Node, the below code uses this library as a CommonJS module:
 
 ```js
 const { applyOperation } = require('fast-json-patch');
-const applyOperation = require('fast-json-patch').applyOperation;
+const jsonpatch = require('fast-json-patch');
 ```
 
 ## Directories
@@ -94,7 +96,7 @@ Applies `patch` array on `obj`.
 - `patch` a JSON-Patch array of operations to apply
 - `validateOperation` Boolean for whether to validate each operation with our default validator, or to pass a validator callback
 - `mutateDocument` Whether to mutate the original document or clone it before applying
-- `banPrototypeModifications`  Whether to ban modifications to `__proto__`, defaults to `true`.
+- `banPrototypeModifications` Whether to ban modifications to `__proto__` and treat inherited properties, such as `constructor`, as missing, defaults to `true`.
 
 An invalid patch results in throwing an error (see `jsonpatch.validate` for more information about the error object).
 
@@ -109,7 +111,7 @@ Returns an array of [`OperationResult`](#operationresult-type) objects - one ite
 
 - ** Note: It throws `TEST_OPERATION_FAILED` error if `test` operation fails. **
 - ** Note II: the returned array has `newDocument` property that you can use as the final state of the patched document **.
-- ** Note III: By default, when `banPrototypeModifications` is `true`, this method throws a `TypeError` when you attempt to modify an object's prototype.
+- ** Note III: By default, when `banPrototypeModifications` is `true`, this method throws a `TypeError` when you attempt to modify an object's prototype through `__proto__` or `constructor/prototype`. It also treats inherited properties as missing: only own properties are part of the document, so `getValueByPointer({}, '/toString')` returns `undefined`, and `/constructor/assign` on `{}` fails: with a `TypeError` naming `constructor`, or as a missing path with validation. That includes class instances: see [Inherited properties](#inherited-properties).
 
 - See [Validation notes](#validation-notes).
 
@@ -134,7 +136,7 @@ Applies single operation object `operation` on `document`.
 - `operation` The operation to apply
 - `validateOperation` Whether to validate the operation, or to pass a validator callback
 - `mutateDocument` Whether to mutate the original document or clone it before applying
-- `banPrototypeModifications` Whether to ban modifications to `__proto__`, defaults to `true`.
+- `banPrototypeModifications` Whether to ban modifications to `__proto__` and treat inherited properties, such as `constructor`, as missing, defaults to `true`.
 - `index` The index of the operation in your patch array. Useful for better error reporting when that operation fails to apply.
 
 It modifies the `document` object and `operation` - it gets the values by reference.
@@ -143,7 +145,7 @@ If you would like to avoid touching your values, clone them: `jsonpatch.applyOpe
 Returns an [`OperationResult`](#operationresult-type) object `{newDocument: any, test?: boolean, removed?: any}`.
 
 - ** Note: It throws `TEST_OPERATION_FAILED` error if `test` operation fails. **
-- ** Note II: By default, when `banPrototypeModifications` is `true`, this method throws a `TypeError` when you attempt to modify an object's prototype.
+- ** Note II: By default, when `banPrototypeModifications` is `true`, this method throws a `TypeError` when you attempt to modify an object's prototype through `__proto__` or `constructor/prototype`. It also treats inherited properties as missing: only own properties are part of the document, so `getValueByPointer({}, '/toString')` returns `undefined`, and `/constructor/assign` on `{}` fails: with a `TypeError` naming `constructor`, or as a missing path with validation. That includes class instances: see [Inherited properties](#inherited-properties).
 
 - See [Validation notes](#validation-notes).
 
@@ -191,9 +193,11 @@ Returns the escaped path.
 
 Returns the unescaped path.
 
-#### `jsonpatch.getValueByPointer(document: object, pointer: string)`
+#### `jsonpatch.getValueByPointer(document: object, pointer: string, banPrototypeAccess: boolean = true)`
 
 Retrieves a value from a JSON document by a JSON pointer.
+
+- `banPrototypeAccess` Whether to treat inherited properties, such as `constructor`, as missing, defaults to `true`. See [Inherited properties](#inherited-properties).
 
 Returns the value.
 
@@ -375,6 +379,37 @@ If you pass a validator, it will be called with four parameters for each operati
 - `index` `operation`'s index in the patch array (if application).
 - `tree` The object that is supposed to be patched.
 - `existingPath` the path `operation` points to.
+
+## Inherited properties
+
+fast-json-patch patches JSON documents, and a JSON document has no prototypes. So with `banPrototypeModifications` at its default (`true`), only own properties are part of the document: an inherited one, such as `constructor`, `toString` or a getter on a class's prototype, is treated as missing.
+
+To patch an object that isn't plain JSON, such as a class instance, apply the patch to its own data:
+
+```js
+class Person {
+  constructor() { this._name = { first: "Ada" }; }
+  get name() { return this._name; }
+}
+var person = new Person();
+
+jsonpatch.applyPatch(person, [{ op: "replace", path: "/name/first", value: "Grace" }]);
+// TypeError: JSON-Patch: the path goes through "name", which is inherited, not part of the document. …
+
+jsonpatch.applyPatch(person.name, [{ op: "replace", path: "/first", value: "Grace" }]);
+// person.name.first == "Grace"
+```
+
+`banPrototypeModifications: false` (or `banPrototypeAccess: false` for `getValueByPointer`) turns these protections off. Use it only for documents and patches you trust: it also lets a patch reach `Object.prototype` and the global constructors. What it does for documents that aren't plain JSON may change in a future major version.
+
+`applyReducer` has no such flag: it always applies the ban. To reduce with the opt-out, call `applyOperation` instead:
+
+```js
+var patch = [{ op: "replace", path: "/name/first", value: "Grace" }];
+var model = patch.reduce(function (doc, operation) {
+  return jsonpatch.applyOperation(doc, operation, false, true, false).newDocument;
+}, person);
+```
 
 ## Overwriting and `move` Operation
 

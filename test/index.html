@@ -10,6 +10,14 @@
   <script src="../node_modules/jasmine-core/lib/jasmine-core/jasmine.js"></script>
   <script src="../node_modules/jasmine-core/lib/jasmine-core/jasmine-html.js"></script>
   <script src="../node_modules/jasmine-core/lib/jasmine-core/boot.js"></script>
+  <script>
+    // Collects the results for test/browser/jasmine.spec.js
+    window.specResults = { finished: false, specs: [] };
+    jasmine.getEnv().addReporter({
+      specDone: result => window.specResults.specs.push(result),
+      jasmineDone: () => { window.specResults.finished = true; },
+    });
+  </script>
 
   <!-- include Benchmark.js -->
   <script src="../node_modules/lodash/lodash.min.js"></script>
@@ -25,6 +33,7 @@
   <script type="module" src="spec/jsonPatchTestsSpec.mjs"></script>
   <script type="module" src="spec/coreSpec.mjs"></script>
   <script type="module" src="spec/validateSpec.mjs"></script>
+  <script type="module" src="spec/prototypeSpec.mjs"></script>
   <script type="module" src="spec/duplexSpec.mjs"></script>
   <script src="spec/duplexBenchmark.js"></script>
   <script src="spec/coreBenchmark.js"></script>

@@ -5,7 +5,7 @@
  */
 declare var require: any;
 
-import { PatchError, _deepClone, isInteger, unescapePathComponent, hasUndefined } from './helpers.js';
+import { PatchError, _deepClone, isInteger, unescapePathComponent, hasUndefined, hasOwnProperty } from './helpers.js';
 
 export const JsonPatchError = PatchError;
 export const deepClone = _deepClone;
@@ -70,55 +70,60 @@ export interface PatchResult<T> extends Array<OperationResult<T>> {
  to its dedicated function in efficient way.
  */
 
+/* The value at `key`, or `undefined` if it can't be reached: an inherited property isn't part of the document */
+function ownValue(obj, key, canReach: boolean) {
+  return canReach ? obj[key] : undefined;
+}
+
 /* The operations applicable to an object */
 const objOps = {
   add: function (obj, key, document) {
     obj[key] = this.value;
     return { newDocument: document };
   },
-  remove: function (obj, key, document) {
-    var removed = obj[key];
+  remove: function (obj, key, document, canReach) {
+    var removed = ownValue(obj, key, canReach);
     delete obj[key];
     return { newDocument: document, removed }
   },
-  replace: function (obj, key, document) {
-    var removed = obj[key];
+  replace: function (obj, key, document, canReach) {
+    var removed = ownValue(obj, key, canReach);
     obj[key] = this.value;
     return { newDocument: document, removed };
   },
-  move: function (obj, key, document) {
+  move: function (obj, key, document, canReach, banPrototypeModifications) {
     /* in case move target overwrites an existing value,
     return the removed value, this can be taxing performance-wise,
     and is potentially unneeded */
-    let removed = getValueByPointer(document, this.path);
+    let removed = getValueByPointer(document, this.path, banPrototypeModifications);
 
     if (removed) {
       removed = _deepClone(removed);
     }
 
     const originalValue = applyOperation(document,
-      { op: "remove", path: this.from }
+      { op: "remove", path: this.from }, false, true, banPrototypeModifications
     ).removed;
 
     applyOperation(document,
-      { op: "add", path: this.path, value: originalValue }
+      { op: "add", path: this.path, value: originalValue }, false, true, banPrototypeModifications
     );
 
     return { newDocument: document, removed };
   },
-  copy: function (obj, key, document) {
-    const valueToCopy = getValueByPointer(document, this.from);
+  copy: function (obj, key, document, canReach, banPrototypeModifications) {
+    const valueToCopy = getValueByPointer(document, this.from, banPrototypeModifications);
     // enforce copy by value so further operations don't affect source (see issue #177)
     applyOperation(document,
-      { op: "add", path: this.path, value: _deepClone(valueToCopy) }
+      { op: "add", path: this.path, value: _deepClone(valueToCopy) }, false, true, banPrototypeModifications
     );
     return { newDocument: document }
   },
-  test: function (obj, key, document) {
-    return { newDocument: document, test: _areEquals(obj[key], this.value) }
+  test: function (obj, key, document, canReach) {
+    return { newDocument: document, test: _areEquals(ownValue(obj, key, canReach), this.value) }
   },
-  _get: function (obj, key, document) {
-    this.value = obj[key];
+  _get: function (obj, key, document, canReach) {
+    this.value = ownValue(obj, key, canReach);
     return { newDocument: document }
   }
 };
@@ -138,8 +143,8 @@ var arrOps = {
     var removedList = arr.splice(i, 1);
     return { newDocument: document, removed: removedList[0] };
   },
-  replace: function (arr, i, document) {
-    var removed = arr[i];
+  replace: function (arr, i, document, canReach) {
+    var removed = ownValue(arr, i, canReach);
     arr[i] = this.value;
     return { newDocument: document, removed };
   },
@@ -155,14 +160,15 @@ var arrOps = {
  *
  * @param document The document to get the value from
  * @param pointer an escaped JSON pointer
+ * @param banPrototypeAccess Whether to treat inherited properties, such as `constructor`, as missing, defaults to `true`.
  * @return The retrieved value
  */
-export function getValueByPointer(document: any, pointer: string): any {
+export function getValueByPointer(document: any, pointer: string, banPrototypeAccess: boolean = true): any {
   if (pointer == '') {
     return document;
   }
   var getOriginalDestination = <GetOperation<any>>{ op: "_get", path: pointer };
-  applyOperation(document, getOriginalDestination);
+  applyOperation(document, getOriginalDestination, false, true, banPrototypeAccess);
   return getOriginalDestination.value;
 }
 /**
@@ -176,7 +182,7 @@ export function getValueByPointer(document: any, pointer: string): any {
  * @param operation The operation to apply
  * @param validateOperation `false` is without validation, `true` to use default jsonpatch's validation, or you can pass a `validateOperation` callback to be used for validation.
  * @param mutateDocument Whether to mutate the original document or clone it before applying
- * @param banPrototypeModifications Whether to ban modifications to `__proto__`, defaults to `true`.
+ * @param banPrototypeModifications Whether to ban modifications to `__proto__` and treat inherited properties, such as `constructor`, as missing, defaults to `true`.
  * @return `{newDocument, result}` after the operation
  */
 export function applyOperation<T>(document: T, operation: Operation, validateOperation: boolean | Validator<T> = false, mutateDocument: boolean = true, banPrototypeModifications: boolean = true, index: number = 0): OperationResult<T> {
@@ -200,7 +206,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
       return returnValue;
     }
     else if (operation.op === 'move' || operation.op === 'copy') { // it's a move or copy to root
-      returnValue.newDocument = getValueByPointer(document, operation.from); // get the value by json-pointer in `from` field
+      returnValue.newDocument = getValueByPointer(document, operation.from, banPrototypeModifications); // get the value by json-pointer in `from` field
       if (operation.op === 'move') { // report removed item
         returnValue.removed = document;
       }
@@ -258,9 +264,14 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
         throw new TypeError('JSON-Patch: modifying `__proto__` or `constructor/prototype` prop is banned for security reasons, if this was on purpose, please set `banPrototypeModifications` flag false and pass it to this function. More info in fast-json-patch README');
       }
 
+      // An inherited property (`constructor`, `hasOwnProperty`, `push`...) isn't part of
+      // the document, so it's treated as missing: going through it, or reading it, would
+      // reach a prototype or a global constructor
+      let canReach = !banPrototypeModifications || obj == null || hasOwnProperty(obj, key);
+
       if (validateOperation) {
         if (existingPathFragment === undefined) {
-          if (obj[key] === undefined) {
+          if (!canReach || obj[key] === undefined) {
             existingPathFragment = keys.slice(0, t).join('/');
           }
           else if (t == len - 1) {
@@ -282,13 +293,15 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
           } // only parse key when it's an integer for `arr.prop` to work
           else if(isInteger(key)) {
             key = ~~key;
+            // e.g. `01` is read as index 1, an own element
+            canReach = canReach || hasOwnProperty(obj, key);
           }
         }
         if (t >= len) {
           if (validateOperation && operation.op === "add" && key > obj.length) {
             throw new JsonPatchError("The specified index MUST NOT be greater than the number of elements in the array", "OPERATION_VALUE_OUT_OF_BOUNDS", index, operation, document);
           }
-          const returnValue = arrOps[operation.op].call(operation, obj, key, document); // Apply patch
+          const returnValue = arrOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications); // Apply patch
           if (returnValue.test === false) {
             throw new JsonPatchError("Test operation failed", 'TEST_OPERATION_FAILED', index, operation, document);
           }
@@ -297,14 +310,19 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
       }
       else {
         if (t >= len) {
-          const returnValue = objOps[operation.op].call(operation, obj, key, document); // Apply patch
+          const returnValue = objOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications); // Apply patch
           if (returnValue.test === false) {
             throw new JsonPatchError("Test operation failed", 'TEST_OPERATION_FAILED', index, operation, document);
           }
           return returnValue;
         }
       }
-      obj = obj[key];
+      // Going through an inherited property fails as a missing one would, but without
+      // validation (which reports its own error) it says why
+      if (!canReach && !validateOperation && obj != null && key in Object(obj)) {
+        throw new TypeError('JSON-Patch: the path goes through "' + key + '", which is inherited, not part of the document. To read or patch through it on purpose, set `banPrototypeModifications` or `banPrototypeAccess` to false. More info in fast-json-patch README');
+      }
+      obj = ownValue(obj, key, canReach);
       // If we have more keys in the path, but the next value isn't a non-null object,
       // throw an OPERATION_PATH_UNRESOLVABLE error instead of iterating again.
       if (validateOperation && t < len && (!obj || typeof obj !== "object")){
@@ -325,7 +343,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
  * @param patch The patch to apply
  * @param validateOperation `false` is without validation, `true` to use default jsonpatch's validation, or you can pass a `validateOperation` callback to be used for validation.
  * @param mutateDocument Whether to mutate the original document or clone it before applying
- * @param banPrototypeModifications Whether to ban modifications to `__proto__`, defaults to `true`.
+ * @param banPrototypeModifications Whether to ban modifications to `__proto__` and treat inherited properties, such as `constructor`, as missing, defaults to `true`.
  * @return An array of `{newDocument, result}` after the patch
  */
 export function applyPatch<T>(document: T, patch: ReadonlyArray<Operation>, validateOperation?: boolean | Validator<T>, mutateDocument: boolean = true, banPrototypeModifications: boolean = true): PatchResult<T> {

@@ -2,9 +2,10 @@ Makefile
 doc/
 examples/
 test/
-.travis.yml
 !*.d.ts
 src/*
+/index.ts
+/tsc-to-mjs.sh
 tsconfig.json
 
 # Mac OS X
@@ -22,9 +23,6 @@ CONTRIBUTING.md
 # bower
 bower.json
 
-# grunt
-gruntfile.js
-
 #vs-code
 .vscode/*
 !.vscode/settings.json
@@ -36,3 +34,14 @@ gruntfile.js
 # Local History for Visual Studio Code
 .history/
 
+# Playwright
+playwright.config.js
+test-results/
+playwright-report/
+
+# Claude Code
+.claude/
+
+# Project site (served by GitHub Pages from master)
+site/
+index.html
