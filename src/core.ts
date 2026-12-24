@@ -75,6 +75,11 @@ function ownValue(obj, key, canReach: boolean) {
   return canReach ? obj[key] : undefined;
 }
 
+/* The pointer to the parent of the location `pointer` refers to */
+function parentPointer(pointer: string) {
+  return pointer.slice(0, pointer.lastIndexOf('/'));
+}
+
 /* The operations applicable to an object */
 const objOps = {
   add: function (obj, key, document) {
@@ -244,6 +249,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
     let len = keys.length;
     let existingPathFragment = undefined;
     let key: string | number;
+    let isAppend = false;
     let validateFunction;
     if (typeof validateOperation == 'function') {
       validateFunction = validateOperation;
@@ -286,6 +292,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
       if (Array.isArray(obj)) {
         if (key === '-') {
           key = obj.length;
+          isAppend = true;
         }
         else {
           if (validateOperation && !isInteger(key)) {
@@ -298,8 +305,16 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
           }
         }
         if (t >= len) {
-          if (validateOperation && operation.op === "add" && key > obj.length) {
-            throw new JsonPatchError("The specified index MUST NOT be greater than the number of elements in the array", "OPERATION_VALUE_OUT_OF_BOUNDS", index, operation, document);
+          // `copy` and `move` end with an `add` at `path` (RFC 6902 sections 4.4 and 4.5), so the target index has the same bound
+          if (validateOperation && !isAppend && (operation.op === "add" || operation.op === "copy" || operation.op === "move")) {
+            let maxIndex = obj.length;
+            // a `move` within the same array removes the value first, so the array is one element shorter by the time it's added
+            if (operation.op === "move" && parentPointer(operation.from) === parentPointer(path)) {
+              maxIndex--;
+            }
+            if (key > maxIndex) {
+              throw new JsonPatchError("The specified index MUST NOT be greater than the number of elements in the array", "OPERATION_VALUE_OUT_OF_BOUNDS", index, operation, document);
+            }
           }
           const returnValue = arrOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications); // Apply patch
           if (returnValue.test === false) {
@@ -410,6 +425,11 @@ export function validator(operation: Operation, index: number, document?: any, e
 
   else if ((operation.op === 'move' || operation.op === 'copy') && typeof operation.from !== 'string') {
     throw new JsonPatchError('Operation `from` property is not present (applicable in `move` and `copy` operations)', 'OPERATION_FROM_REQUIRED', index, operation, document);
+  }
+
+  else if (operation.op === 'move' && operation.path.indexOf(operation.from + '/') === 0) {
+    // RFC 6902 section 4.4: "The "from" location MUST NOT be a proper prefix of the "path" location"
+    throw new JsonPatchError('Operation `from` property must not be a proper prefix of `path`: a location cannot be moved into one of its children', 'OPERATION_PATH_INVALID', index, operation, document);
   }
 
   else if ((operation.op === 'add' || operation.op === 'replace' || operation.op === 'test') && operation.value === undefined) {

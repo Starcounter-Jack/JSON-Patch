@@ -669,4 +669,107 @@ describe('validate', function() {
       {op: 'add', path: '/foo/bar', value: 1}
     ]);
   });
+
+  describe('a `move` into one of its own children (RFC 6902 section 4.4, issue #365)', function() {
+    function applyError(document, operation) {
+      try {
+        jsonpatch.applyPatch(document, [operation], true, false);
+      } catch (e) {
+        return e;
+      }
+    }
+
+    it('should be rejected when moving the root', function() {
+      const operation = {op: 'move', from: '', path: '/a'};
+      expect(jsonpatch.validate([operation], {x: 1}).name).toBe('OPERATION_PATH_INVALID');
+      expect(jsonpatch.validate([operation]).name).toBe('OPERATION_PATH_INVALID');
+      const error = applyError({x: 1}, operation);
+      expect(error instanceof jsonpatch.JsonPatchError).toBe(true);
+      expect(error.name).toBe('OPERATION_PATH_INVALID');
+    });
+
+    it('should be rejected when moving a member into its own child', function() {
+      const operation = {op: 'move', from: '/o', path: '/o/c'};
+      expect(jsonpatch.validate([operation], {o: {x: 1}}).name).toBe('OPERATION_PATH_INVALID');
+      const error = applyError({o: {x: 1}}, operation);
+      expect(error instanceof jsonpatch.JsonPatchError).toBe(true);
+      expect(error.name).toBe('OPERATION_PATH_INVALID');
+    });
+
+    it('should be rejected when moving a member into a deeper descendant', function() {
+      const operation = {op: 'move', from: '/o', path: '/o/p/q'};
+      expect(jsonpatch.validate([operation], {o: {p: {}}}).name).toBe('OPERATION_PATH_INVALID');
+    });
+
+    it('should be allowed when `from` is a prefix of `path` but not of a whole reference token', function() {
+      const result = jsonpatch.applyPatch({a: 1}, [{op: 'move', from: '/a', path: '/ab'}], true, false).newDocument;
+      expect(result).toEqual({ab: 1});
+    });
+
+    it('should be allowed when `from` and `path` are the same location', function() {
+      const result = jsonpatch.applyPatch({a: 1}, [{op: 'move', from: '/a', path: '/a'}], true, false).newDocument;
+      expect(result).toEqual({a: 1});
+    });
+
+    it('should be allowed when copying into a child', function() {
+      const result = jsonpatch.applyPatch({o: {x: 1}}, [{op: 'copy', from: '/o', path: '/o/c'}], true, false).newDocument;
+      expect(result).toEqual({o: {x: 1, c: {x: 1}}});
+    });
+  });
+
+  describe('a `copy` or `move` to an array index past the end (RFC 6902 sections 4.4 and 4.5, issue #365)', function() {
+    function apply(document, operation) {
+      return jsonpatch.applyPatch(document, [operation], true, false).newDocument;
+    }
+    function applyError(document, operation) {
+      try {
+        apply(document, operation);
+      } catch (e) {
+        return e;
+      }
+    }
+
+    it('should reject a `copy` to an index greater than the array length', function() {
+      const operation = {op: 'copy', from: '/arr/0', path: '/arr/9'};
+      expect(applyError({arr: [1, 2]}, operation).name).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+      expect(jsonpatch.validate([operation], {arr: [1, 2]}).name).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+    });
+
+    it('should reject a `move` to an index greater than the array length', function() {
+      const operation = {op: 'move', from: '/arr/0', path: '/arr/9'};
+      expect(applyError({arr: [1, 2]}, operation).name).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+      expect(jsonpatch.validate([operation], {arr: [1, 2]}).name).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+    });
+
+    it('should reject a `move` within an array to the old length, which is past the end once the value is removed', function() {
+      const operation = {op: 'move', from: '/arr/0', path: '/arr/2'};
+      expect(applyError({arr: [1, 2]}, operation).name).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+    });
+
+    it('should reject a `move` from another array to an index greater than the array length', function() {
+      const operation = {op: 'move', from: '/other/0', path: '/arr/3'};
+      expect(applyError({arr: [1, 2], other: [3]}, operation).name).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+    });
+
+    it('should allow a `copy` to the array length', function() {
+      expect(apply({arr: [1, 2]}, {op: 'copy', from: '/arr/0', path: '/arr/2'})).toEqual({arr: [1, 2, 1]});
+    });
+
+    it('should allow a `move` within an array to the last index', function() {
+      expect(apply({arr: [1, 2]}, {op: 'move', from: '/arr/0', path: '/arr/1'})).toEqual({arr: [2, 1]});
+    });
+
+    it('should allow a `move` from another array to the array length', function() {
+      expect(apply({arr: [1, 2], other: [3]}, {op: 'move', from: '/other/0', path: '/arr/2'})).toEqual({arr: [1, 2, 3], other: []});
+    });
+
+    it('should allow a `copy` or `move` to the end of the array with "-"', function() {
+      expect(apply({arr: [1, 2]}, {op: 'copy', from: '/arr/0', path: '/arr/-'})).toEqual({arr: [1, 2, 1]});
+      expect(apply({arr: [1, 2]}, {op: 'move', from: '/arr/0', path: '/arr/-'})).toEqual({arr: [2, 1]});
+    });
+
+    it('should not change the result without validation', function() {
+      expect(jsonpatch.applyPatch({arr: [1, 2]}, [{op: 'copy', from: '/arr/0', path: '/arr/9'}], false, false).newDocument).toEqual({arr: [1, 2, 1]});
+    });
+  });
 });
