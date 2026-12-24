@@ -541,6 +541,43 @@ describe('validate', function() {
     expect(error.name).toBe('OPERATION_FROM_UNRESOLVABLE');
   });
 
+  it('should return error moving or copying from an unexisting path to the root', function() {
+    const tree = {
+      name: 'Elvis'
+    };
+    for (const op of ['move', 'copy']) {
+      for (const from of ['/a', '/a/b/c']) {
+        const sequence = [
+          {
+            op,
+            from,
+            path: ''
+          }
+        ];
+        const error = jsonpatch.validate(sequence, tree);
+        expect(error && error.name).toBe('OPERATION_FROM_UNRESOLVABLE');
+        expect(() => jsonpatch.applyPatch(jsonpatch.deepClone(tree), sequence, true)).toThrowError(jsonpatch.JsonPatchError);
+      }
+    }
+  });
+
+  it('should allow moving or copying from an existing path to the root', function() {
+    const tree = {
+      name: { first: 'Elvis' }
+    };
+    for (const op of ['move', 'copy']) {
+      const sequence = [
+        {
+          op,
+          from: '/name',
+          path: ''
+        }
+      ];
+      expect(jsonpatch.validate(sequence, tree)).toBeUndefined();
+      expect(jsonpatch.applyPatch(jsonpatch.deepClone(tree), sequence, true).newDocument).toEqual({ first: 'Elvis' });
+    }
+  });
+
   it('should return error copying from an unexisting path', function() {
     const tree = {
       name: 'Elvis'

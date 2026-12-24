@@ -206,6 +206,10 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
       return returnValue;
     }
     else if (operation.op === 'move' || operation.op === 'copy') { // it's a move or copy to root
+      if (validateOperation && typeof validateOperation != 'function') {
+        // the default validator ran above without the document, so `from` wasn't checked yet
+        validator(operation, index, document, operation.path);
+      }
       returnValue.newDocument = getValueByPointer(document, operation.from, banPrototypeModifications); // get the value by json-pointer in `from` field
       if (operation.op === 'move') { // report removed item
         returnValue.removed = document;
