@@ -135,9 +135,8 @@
         <div class="installs">
           <figure>
             <figcaption>ES modules</figcaption>
-<pre><code>import jsonpatch from 'fast-json-patch';
-const { applyPatch, compare } = jsonpatch;</code></pre>
-            <p class="note">On 3.x, plain Node ESM needs the default import shown here. Named imports work in bundlers.</p>
+<pre><code>import { applyPatch, compare } from 'fast-json-patch';</code></pre>
+            <p class="note">Named imports and <code>import * as</code> are the preferred forms. Under Node's own loader, they need 3.2.0 or newer.</p>
           </figure>
           <figure>
             <figcaption>CommonJS</figcaption>
