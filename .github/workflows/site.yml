@@ -147,7 +147,7 @@ jobs:
           branch="$BRANCH_PREFIX$VERSION"
           repo_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           title="site: show $VERSION as the latest release"
-          body="The project page's version, size and release date for [$VERSION]($repo_url/releases/tag/v$VERSION), from \`npm run site\` on \`$BASE_BRANCH\` at $BASE.
+          body="The project page's version, size, release date and dependents count for [$VERSION]($repo_url/releases/tag/v$VERSION), from \`npm run site\` on \`$BASE_BRANCH\` at $BASE.
 
           Committed by the [Site workflow]($repo_url/actions/runs/$GITHUB_RUN_ID)."
           query="$(jq -rn --arg title "$title" --arg body "$body" '"title=\($title | @uri)&body=\($body | @uri)"')"
