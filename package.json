@@ -32,6 +32,9 @@
     "main": "index.js",
     "module": "index.mjs",
     "typings": "index.d.ts",
+    "sideEffects": [
+        "./dist/*.js"
+    ],
     "devDependencies": {
         "@playwright/test": "^1.64.0",
         "benchmark": "^2.1.4",
@@ -54,10 +57,11 @@
         "bundle": "esbuild index.js --bundle --format=iife --global-name=jsonpatch --target=es5 --legal-comments=inline --banner:js=\"/*! fast-json-patch, version: $npm_package_version */\"",
         "serve": "http-server -p 5000 --silent",
         "tsc-watch": "tsc -w",
-        "test": "npm run tsc && npm run test-core && npm run test-duplex && npm run test-commonjs && npm run test-node-esm && npm run test-bundler-import && npm run test-typings && npm run test-package",
+        "test": "npm run tsc && npm run test-core && npm run test-duplex && npm run test-commonjs && npm run test-node-esm && npm run test-bundler-import && npm run test-side-effects && npm run test-typings && npm run test-package",
         "test-commonjs": "jasmine test/spec/commonjs/requireSpec.js",
         "test-node-esm": "jasmine --config=test/jasmine.json test/spec/esm/nodeEsmSpec.mjs",
         "test-bundler-import": "esbuild test/spec/esbuild/importSpec.src.js --bundle --platform=node --main-fields=module,main --outfile=test/spec/esbuild/importSpec.build.js && jasmine test/spec/esbuild/importSpec.build.js",
+        "test-side-effects": "jasmine test/spec/esbuild/sideEffectsSpec.mjs",
         "test-typings": "tsc -p test/spec/typings",
         "test-package": "jasmine test/spec/packageSpec.mjs",
         "test-duplex": "jasmine --config=test/jasmine.json test/spec/duplexSpec.mjs",
