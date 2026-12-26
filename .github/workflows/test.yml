@@ -26,3 +26,39 @@ jobs:
       - run: npm run test-browser
       # Tests the `dist/` that `test-browser` just built
       - run: npm run test-dist
+
+  # Only for the pull request of a version commit (`npm run release`), which
+  # holds the build output: rebuilds it from the commit's sources and fails if
+  # it differs. The Release workflow checks the same, but once the tag is
+  # pushed, when a failure uses up the version number
+  build-output:
+    if: github.head_ref == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      # The tag stays on the version commit, so a commit added after it would be
+      # checked here, but not released
+      - name: Check the version commit is the only one
+        if: github.event.pull_request.commits != 1
+        run: |
+          echo "Give up on this version and start again: see \"Releasing a new version\" in CONTRIBUTING.md"
+          exit 1
+      # The version commit itself, which gets the tag, and not its merge with
+      # `master`, which may have moved
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # The same Node as the Release workflow
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '>=24.22.0 <25'
+      - run: npm ci
+      - run: npm run build
+      - name: Check the rebuild matches the committed build output
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git diff --stat
+            echo "The committed build output differs from a clean rebuild"
+            exit 1
+          fi

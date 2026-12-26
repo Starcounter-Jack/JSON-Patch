@@ -41,16 +41,15 @@ To run *Benchmark.js* performance tests, press "Run Tests" button.
 
 ## Releasing a new version
 
-**The release is done from `master` branch.**
+Start from an up-to-date `master` whose last [Test run](https://github.com/Starcounter-Jack/JSON-Patch/actions/workflows/test.yml?query=branch%3Amaster) passed. Don't break too much: see [how many projects depend on this](https://www.npmjs.com/browse/depended/fast-json-patch).
 
-1. Don't break too much. See [how many projects depend on this](https://www.npmjs.com/browse/depended/fast-json-patch).
-2. Make sure that the browser tests pass `npm run test-browser`
-3. Make sure that the NodeJS tests pass `npm install && npm run test`
-4. Execute `npm version` like (`npm version [ major | minor | patch | premajor | preminor | prepatch | prerelease] --ignore-scripts=false`). Its `version` script transpiles, bundles and minifies, and adds the result to the version commit. The flag is needed because `.npmrc` sets `ignore-scripts=true`, which would skip that script. `.npmrc` also sets `sign-git-tag=true`, so the tag is signed with your GPG key.
-5. `master` takes changes only through pull requests, so push the version commit to a branch (`git push origin HEAD:release-v<version>`), open a pull request to `master`, and merge it with "Create a merge commit", so the tagged commit is on `master`.
-6. Call `git push origin v<version>` to push the tag. The tag starts the [Release workflow](.github/workflows/release.yml). Its `build` job runs the tests, rebuilds the package from the tagged sources, fails if the rebuild differs from the committed build output, and packs the package; the run summary shows the packed files and their integrity.
-7. Approve the `publish` job in GitHub Actions (the `release` environment). It stages the tarball on npm through trusted publishing, with provenance. Don't run `npm publish` yourself.
-8. Approve the staged version with 2FA, in the package's "Staged Packages" tab on npmjs.com or with `npm stage approve <stage-id>` (`npm stage list fast-json-patch` shows the id). Check first that its integrity matches the run summary; `npm stage download <stage-id>` gets the tarball for a closer look.
-9. Call `npm view fast-json-patch dist-tags` to verify that the new version was published in NPM.
-10. Explain the changes (at least a summary of the commit log) in [GitHub Releases](https://github.com/Starcounter-Jack/JSON-Patch/releases).
-11. Update the project page: publishing the GitHub Release starts the [Site workflow](.github/workflows/site.yml). It runs `npm run site` to refresh the version, size, release date and dependents count in `index.html`, and commits the result to a `site/v<version>` branch. Open a pull request from that branch (the run summary links to it) and merge it to `master`.
+1. Run `npm run release <patch|minor|major>`. It takes any [`npm version`](https://docs.npmjs.com/cli/commands/npm-version) arguments, such as `npm run release -- prerelease --preid=beta`, and pushes the version commit to the `release` branch.
+2. [Open the pull request](https://github.com/Starcounter-Jack/JSON-Patch/compare/release?expand=1). Run the tests in your own browsers too: start `npm run serve -- -c-1` and open http://localhost:5000/test/.
+3. Once all pass, merge it with **"Create a merge commit"**, so the tagged commit is on `master`. If a check fails, don't add a commit to `release`, as the tag wouldn't include it: give up on the version (see below) and start again.
+4. Run `npm run release-tag`. A pushed tag can't be moved or deleted.
+5. Approve the `publish` job of the [Release workflow](.github/workflows/release.yml), which stages the package on npm. Don't run `npm publish` yourself.
+6. Check that the staged version's integrity matches the workflow's run summary, then approve it with 2FA, in the package's "Staged Packages" tab on npmjs.com.
+7. Publish a [GitHub Release](https://github.com/Starcounter-Jack/JSON-Patch/releases/new) for the tag. "Generate release notes" is a start; check its "Previous tag", as 2.x releases are in the same list. For a prerelease, tick "Set as a pre-release".
+8. Open and merge the project page's update: the [Site workflow](.github/workflows/site.yml)'s run summary links to the pull request.
+
+To give up on a version before the merge, delete the `release` branch on GitHub, and run `git reset --hard origin/master && git tag -d v<version>`.

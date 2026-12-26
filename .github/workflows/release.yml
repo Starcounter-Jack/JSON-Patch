@@ -95,4 +95,11 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: package
-      - run: npm stage publish --provenance ./*.tgz
+      # `latest` must not move to a prerelease (a version with a `-`), and npm
+      # refuses to publish one without a dist-tag
+      - name: Stage the package on npm
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) npm stage publish --provenance --tag next ./*.tgz ;;
+            *) npm stage publish --provenance ./*.tgz ;;
+          esac
