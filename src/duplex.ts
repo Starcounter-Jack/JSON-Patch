@@ -127,7 +127,10 @@ export function generate<T>(observer: Observer<Object>, invertible = false): Ope
 
   _generate(mirror.value, observer.object, observer.patches, "", invertible);
   if (observer.patches.length) {
-    applyPatch(mirror.value, observer.patches);
+    const { newDocument } = applyPatch(mirror.value, observer.patches);
+    if (newDocument !== mirror.value) {
+      mirror.value = _deepClone(newDocument);
+    }
   }
   var temp = observer.patches;
   if (temp.length > 0) {
