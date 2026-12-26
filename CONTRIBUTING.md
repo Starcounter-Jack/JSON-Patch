@@ -45,7 +45,7 @@ Start from an up-to-date `master` whose last [Test run](https://github.com/Starc
 
 1. Run `npm run release <patch|minor|major>`. It takes any [`npm version`](https://docs.npmjs.com/cli/commands/npm-version) arguments and pushes the version commit to the `release` branch.
 2. [Open the pull request](https://github.com/Starcounter-Jack/JSON-Patch/compare/release?expand=1). Run the tests in your own browsers too: start `npm run serve -- -c-1` and open http://localhost:5000/test/.
-3. Once all pass, merge it with **"Create a merge commit"**, so the tagged commit is on `master`.
+3. Once all pass, merge it with **"Create a merge commit"**, so the tagged commit is on `master`. If a check fails, don't add a commit to `release`, as the tag wouldn't include it: give up on the version (see below) and start again.
 4. Run `npm run release-tag`. A pushed tag can't be moved or deleted.
 5. Approve the `publish` job of the [Release workflow](.github/workflows/release.yml), which stages the package on npm. Don't run `npm publish` yourself.
 6. Check that the staged version's integrity matches the workflow's run summary, then approve it with 2FA, in the package's "Staged Packages" tab on npmjs.com.
