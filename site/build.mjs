@@ -3,8 +3,9 @@
 //
 // `index.html` is edited by hand. Only the values wrapped in comments like
 // <!--site:version-->3.1.3<!--/site--> are written by this script, from
-// master: the version in package.json, the size of the library source, and
-// the date of the latest release from the npm registry.
+// master: the version in package.json, the size of the library source, the
+// date of the latest release from the npm registry, and the number of npm
+// packages that depend on it, from packages.ecosyste.ms.
 //
 // GitHub Pages serves master's root as it is, so `index.html` is committed.
 // The Site workflow (.github/workflows/site.yml) runs this script when a
@@ -60,6 +61,30 @@ async function gzipSize() {
   return gzipSync(result.outputFiles[0].contents, { level: zlib.Z_BEST_COMPRESSION }).length;
 }
 
+// Dependents: npm has no public API for them, so this is the
+// `dependent_packages_count` of packages.ecosyste.ms. It isn't the count
+// npmjs.com shows, which no script can read. A third-party service can be
+// down or rate-limited, so on any failure the page keeps the count it has,
+// with its date, and this script warns. Returns null then
+const DEPENDENTS_URL = 'https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/fast-json-patch';
+const DEPENDENTS_TIMEOUT_MS = 10_000;
+
+async function dependentsCount() {
+  try {
+    const res = await fetch(DEPENDENTS_URL, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(DEPENDENTS_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const count = (await res.json()).dependent_packages_count;
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error(`no count in the answer (${count})`);
+    return count;
+  } catch (error) {
+    console.warn(`site: the dependents count stays as it is. packages.ecosyste.ms: ${error.message}`);
+    return null;
+  }
+}
+
 const escapeHtml = (s) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -67,11 +92,12 @@ const monthDay = (d) => `${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
 const isoDate = (d) => d.toISOString().slice(0, 10);
 const formatInt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-const [publishedAt, bytes] = await Promise.all([publishTimes(), gzipSize()]);
+const [publishedAt, bytes, dependents] = await Promise.all([publishTimes(), gzipSize(), dependentsCount()]);
 const version = escapeHtml(pkg.version);
 const released = publishedAt(pkg.version);
+const today = new Date();
 
-// One function per marker. `arg` is the text after the key, if any
+// One function per marker. `current` is the marker's text in the page now
 const markers = {
   version: () => version,
   // 1 KB = 1,024 bytes, which gives the smaller of the two readings
@@ -81,13 +107,18 @@ const markers = {
     released
       ? `<dt>${version} released</dt><dd><time datetime="${isoDate(released)}">${monthDay(released)}, ${released.getUTCFullYear()}</time></dd>`
       : `<dt>${version}</dt><dd>Not released yet</dd>`,
+  // Dated when read: ecosyste.ms may have counted a little earlier
+  dependents: (current) =>
+    dependents === null
+      ? current
+      : `<abbr title="packages.ecosyste.ms, as of ${monthDay(today)}, ${today.getUTCFullYear()}">${formatInt(dependents)}</abbr>`,
 };
 
 const found = new Set();
-const html = page.replace(/<!--site:([a-z]+)-->[\s\S]*?<!--\/site-->/g, (match, key) => {
+const html = page.replace(/<!--site:([a-z]+)-->([\s\S]*?)<!--\/site-->/g, (match, key, current) => {
   if (!(key in markers)) fail(`unknown marker in index.html: <!--site:${key}-->`);
   found.add(key);
-  return `<!--site:${key}-->${markers[key]()}<!--/site-->`;
+  return `<!--site:${key}-->${markers[key](current)}<!--/site-->`;
 });
 
 for (const key of Object.keys(markers)) {
@@ -96,5 +127,5 @@ for (const key of Object.keys(markers)) {
 
 await writeFile(pagePath, html);
 console.log(
-  `site: ${pkg.version} (${released ? isoDate(released) : 'not on npm yet'}), ${(bytes / 1024).toFixed(1)} KB (${formatInt(bytes)} B)`,
+  `site: ${pkg.version} (${released ? isoDate(released) : 'not on npm yet'}), ${(bytes / 1024).toFixed(1)} KB (${formatInt(bytes)} B), ${dependents === null ? 'dependents kept' : `${formatInt(dependents)} dependents`}`,
 );

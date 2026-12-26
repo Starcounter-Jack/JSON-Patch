@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- The project home page, served by GitHub Pages from master. Edit it by hand,
      except the values wrapped in "site:" comments: `npm run site` rewrites those
-     from package.json, the library source and the npm registry. -->
+     from package.json, the library source, the npm registry and
+     packages.ecosyste.ms. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -9,6 +10,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' https://img.shields.io; connect-src https://api.npmjs.org; base-uri 'none'; form-action 'none'">
   <title>fast-json-patch: JSON Patch (RFC 6902) for JavaScript and TypeScript</title>
   <meta name="description" content="JSON Patch (RFC 6902) for JavaScript and TypeScript: apply, validate and generate patches. Small, with zero dependencies.">
+  <!-- Verifies this URL's Google Search Console property, which shows how the
+       page is indexed and found. Keep it while the property is in use. -->
+  <meta name="google-site-verification" content="XuOgoPqyAuuyQvuMaDe_jzhf1ZHQ-KquT-9KU-mwDtY">
   <link rel="icon" href="site/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site/assets/site.css">
   <script src="site/assets/site.js" defer></script>
@@ -70,7 +74,7 @@
       <dl class="facts">
         <div><dt>min + gzip, ESM</dt><dd><!--site:size--><abbr title="4,019 bytes: the ESM build, bundled, minified and gzipped. 1 KB = 1,024 bytes">3.9 KB</abbr><!--/site--></dd></div>
         <div><dt>runtime dependencies</dt><dd>0</dd></div>
-        <div><dt>npm packages depend on it</dt><dd><abbr title="npm, as of Dec 11, 2026">1,139</abbr></dd></div>
+        <div><dt>npm packages depend on it</dt><dd><!--site:dependents--><abbr title="packages.ecosyste.ms, as of Dec 24, 2026">1,218</abbr><!--/site--></dd></div>
         <div><!--site:latest--><dt>3.2.0 released</dt><dd><time datetime="2026-12-17">Dec 17, 2026</time></dd><!--/site--></div>
       </dl>
     </section>
@@ -135,9 +139,8 @@
         <div class="installs">
           <figure>
             <figcaption>ES modules</figcaption>
-<pre><code>import jsonpatch from 'fast-json-patch';
-const { applyPatch, compare } = jsonpatch;</code></pre>
-            <p class="note">On 3.x, plain Node ESM needs the default import shown here. Named imports work in bundlers.</p>
+<pre><code>import { applyPatch, compare } from 'fast-json-patch';</code></pre>
+            <p class="note">Named imports and <code>import * as</code> are the preferred forms. Under Node's own loader, they need 3.2.0 or newer.</p>
           </figure>
           <figure>
             <figcaption>CommonJS</figcaption>

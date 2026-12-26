@@ -214,10 +214,10 @@ Returns `observer`.
 
 #### `jsonpatch.generate(observer: Observer, invertible = false): Operation[]`
 
-If there are pending changes in the observed document, returns them synchronously. If a `callback` was defined in `observe`
+If there are pending changes in the document observed by `observer`, returns them synchronously. If a `callback` was defined in `observe`
 method, it will be triggered synchronously as well. If `invertible` is true, then each change will be preceded by a test operation of the value before the change.
 
-If there are no pending changes, returns an empty array (length 0).
+If there are no pending changes in that document, returns an empty array (length 0).
 
 Example:
 
