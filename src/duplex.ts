@@ -127,7 +127,7 @@ export function generate<T>(observer: Observer<Object>, invertible = false): Ope
 
   _generate(mirror.value, observer.object, observer.patches, "", invertible);
   if (observer.patches.length) {
-    applyPatch(mirror.value, observer.patches);
+    mirror.value = applyPatch(mirror.value, observer.patches).newDocument;
   }
   var temp = observer.patches;
   if (temp.length > 0) {
@@ -149,6 +149,15 @@ function _generate(mirror, obj, patches, path, invertible) {
     obj = obj.toJSON();
   }
 
+  if (typeof obj !== "object" || obj === null || typeof mirror !== "object" || mirror === null || Array.isArray(obj) !== Array.isArray(mirror)) {
+    if (obj !== mirror) {
+      if (invertible) {
+        patches.push({ op: "test", path: path, value: _deepClone(mirror) });
+      }
+      patches.push({ op: "replace", path: path, value: obj && typeof obj === "object" ? _deepClone(obj) : obj });
+    }
+    return;
+  }
   var newKeys = _objectKeys(obj);
   var oldKeys = _objectKeys(mirror);
   var changed = false;
