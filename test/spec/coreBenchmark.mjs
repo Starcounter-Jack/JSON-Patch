@@ -1,7 +1,8 @@
 import { addBatchedTask, createBench, runSuite } from '../lib/benchmark_helper.mjs';
 
-// `jsonpatch` is a global: `test/index.html` loads it, and run alone in Node,
-// this file does.
+// `jsonpatch` is a global: `test/index.html` loads it, and so does
+// `benchmark_runner.mjs`, with the build it measures. Run alone in Node, this
+// file does.
 globalThis.jsonpatch ??= (await import('../../index.js')).default;
 
 // Each call patches a new document, made before the timed part.

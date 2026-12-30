@@ -134,7 +134,8 @@ export function taskResult(task) {
 
 /**
  * In a page, shows the suite with a button that runs it. In Node, runs it and
- * prints the results, with `globalThis.benchmarkResultsToConsole` if it's set.
+ * prints the results, with `globalThis.benchmarkResultsToConsole` if it's set
+ * (`benchmark_runner.mjs` sets it).
  *
  * @param {Bench} bench The suite's `Bench`
  */

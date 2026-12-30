@@ -1,7 +1,8 @@
 import { addBatchedTask, createBench, runSuite } from '../lib/benchmark_helper.mjs';
 
-// `jsonpatch` is a global: `test/index.html` loads it, and run alone in Node,
-// this file does.
+// `jsonpatch` is a global: `test/index.html` loads it, and so does
+// `benchmark_runner.mjs`, with the build it measures. Run alone in Node, this
+// file does.
 // In Node, `observe` only needs `window.addEventListener` and `removeEventListener`
 globalThis.window ??= new EventTarget();
 globalThis.jsonpatch ??= (await import('../../index.js')).default;

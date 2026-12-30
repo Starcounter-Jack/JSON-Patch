@@ -37,6 +37,7 @@ To run a performance suite, press its "Run … benchmarks" button.
 4. Run test `npm run bench` (Please, consider performance when making any change)
  - Testing **`core*`* only: `npm run bench-core`
  - Testing **`duplex`** only: `npm run bench-duplex`
+5. To measure what a change costs, compare two builds: `npm run bench-compare -- <base> <head>`, where each is a package directory with a built `commonjs/` (`npm run tsc-common`), such as a worktree of `master` and one of your branch. It runs them in turns, 15 rounds of fresh processes, with a copy of `<base>` as a third build to show the noise. It takes about a quarter of an hour; how to read it is in `test/lib/benchmark_compare.mjs`.
 
 
 ## Releasing a new version

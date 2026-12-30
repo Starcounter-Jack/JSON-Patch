@@ -74,6 +74,7 @@
         "site": "node site/build.mjs",
         "bench": "npm run bench-core && npm run bench-duplex",
         "bench-core": "node test/spec/coreBenchmark.mjs",
-        "bench-duplex": "node test/spec/duplexBenchmark.mjs"
+        "bench-duplex": "node test/spec/duplexBenchmark.mjs",
+        "bench-compare": "node test/lib/benchmark_compare.mjs"
     }
 }
