@@ -7,70 +7,63 @@ globalThis.jsonpatch ??= (await import('../../index.js')).default;
 globalThis.Benchmark ??= (await import('benchmark')).default;
 
 const duplexSuite = new Benchmark.Suite('duplex');
-duplexSuite.add('generate operation', {
-  setup: function() {
-    const obj = {
-      firstName: 'Albert',
-      lastName: 'Einstein',
-      phoneNumbers: [
-        {
-          number: '12345'
-        },
-        {
-          number: '45353'
-        }
-      ]
-    };
-    const observer = jsonpatch.observe(obj);
-  },
-  fn: function() {
-    obj.firstName = 'Joachim';
-    obj.lastName = 'Wester';
-    obj.phoneNumbers[0].number = '123';
-    obj.phoneNumbers[1].number = '456';
 
-    const patches = jsonpatch.generate(observer);
-  }
-});
-duplexSuite.add('generate operation and re-apply', {
-  setup: function() {
-    const obj = {
-      firstName: 'Albert',
-      lastName: 'Einstein',
-      phoneNumbers: [
-        {
-          number: '12345'
-        },
-        {
-          number: '45353'
-        }
-      ]
-    };
-    const observer = jsonpatch.observe(obj);
-  },
-  fn: function() {
-    obj.firstName = 'Joachim';
-    obj.lastName = 'Wester';
-    obj.phoneNumbers[0].number = '123';
-    obj.phoneNumbers[1].number = '456';
+// The two states the `generate` benchmarks switch between: four changes apart
+const ALBERT = { firstName: 'Albert', lastName: 'Einstein', numbers: ['12345', '45353'] };
+const JOACHIM = { firstName: 'Joachim', lastName: 'Wester', numbers: ['123', '456'] };
 
-    const patches = jsonpatch.generate(observer);
-    obj2 = {
-      firstName: 'Albert',
-      lastName: 'Einstein',
-      phoneNumbers: [
-        {
-          number: '12345'
-        },
-        {
-          number: '45353'
-        }
-      ]
-    };
+// A new person in `state`
+function person(state) {
+  return {
+    firstName: state.firstName,
+    lastName: state.lastName,
+    phoneNumbers: [{ number: state.numbers[0] }, { number: state.numbers[1] }]
+  };
+}
 
-    jsonpatch.applyPatch(obj2, patches);
-  }
-});
+// Changes `obj` to `state`, in place
+function changeTo(obj, state) {
+  obj.firstName = state.firstName;
+  obj.lastName = state.lastName;
+  obj.phoneNumbers[0].number = state.numbers[0];
+  obj.phoneNumbers[1].number = state.numbers[1];
+}
+
+/**
+ * Adds a benchmark of `generate` on an observed person, made once. Every call
+ * changes the person to the other state, so `generate` has the same four
+ * changes to find each time; a call that finds none throws, so the benchmark
+ * fails instead of timing nothing. Without a `setup`, Benchmark.js calls the
+ * function as it is, so it can use what this module defines.
+ *
+ * @param {Benchmark.Suite} suite The suite to add the benchmark to
+ * @param {string} name The benchmark's name
+ * @param {object} [options]
+ * @param {boolean} [options.invertible=false] Passed to `generate`: each change also gets a `test` of the old value
+ * @param {boolean} [options.reapply=false] Also applies the patch to a new person in the state it starts from
+ */
+function addGenerateBenchmark(suite, name, { invertible = false, reapply = false } = {}) {
+  const obj = person(ALBERT);
+  const observer = jsonpatch.observe(obj);
+  // `obj` is in state `from` when each call starts
+  let from = ALBERT;
+  let to = JOACHIM;
+  suite.add(name, function() {
+    changeTo(obj, to);
+    const patches = jsonpatch.generate(observer, invertible);
+    if (patches.length === 0) {
+      throw new Error(`${name}: generate found no change`);
+    }
+    if (reapply) {
+      jsonpatch.applyPatch(person(from), patches);
+    }
+    [from, to] = [to, from];
+  });
+}
+
+addGenerateBenchmark(duplexSuite, 'generate operation');
+addGenerateBenchmark(duplexSuite, 'generate operation and re-apply', { reapply: true });
+
 duplexSuite.add('compare operation', {
   setup: function() {
     const obj = {
@@ -137,70 +130,9 @@ duplexSuite.add('compare operation same but deep objects', {
 });
 
 // Benchmark generating test operations
-duplexSuite.add('generate operation, invertible = true', {
-  setup: function() {
-    const obj = {
-      firstName: 'Albert',
-      lastName: 'Einstein',
-      phoneNumbers: [
-        {
-          number: '12345'
-        },
-        {
-          number: '45353'
-        }
-      ]
-    };
-    const observer = jsonpatch.observe(obj);
-  },
-  fn: function() {
-    obj.firstName = 'Joachim';
-    obj.lastName = 'Wester';
-    obj.phoneNumbers[0].number = '123';
-    obj.phoneNumbers[1].number = '456';
+addGenerateBenchmark(duplexSuite, 'generate operation, invertible = true', { invertible: true });
+addGenerateBenchmark(duplexSuite, 'generate operation and re-apply, invertible = true', { invertible: true, reapply: true });
 
-    const patches = jsonpatch.generate(observer, true);
-  }
-});
-duplexSuite.add('generate operation and re-apply, invertible = true', {
-  setup: function() {
-    const obj = {
-      firstName: 'Albert',
-      lastName: 'Einstein',
-      phoneNumbers: [
-        {
-          number: '12345'
-        },
-        {
-          number: '45353'
-        }
-      ]
-    };
-    const observer = jsonpatch.observe(obj);
-  },
-  fn: function() {
-    obj.firstName = 'Joachim';
-    obj.lastName = 'Wester';
-    obj.phoneNumbers[0].number = '123';
-    obj.phoneNumbers[1].number = '456';
-
-    const patches = jsonpatch.generate(observer, true);
-    obj2 = {
-      firstName: 'Albert',
-      lastName: 'Einstein',
-      phoneNumbers: [
-        {
-          number: '12345'
-        },
-        {
-          number: '45353'
-        }
-      ]
-    };
-
-    jsonpatch.applyPatch(obj2, patches);
-  }
-});
 duplexSuite.add('compare operation, invertible = true', {
   setup: function() {
     const obj = {
