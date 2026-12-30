@@ -1,16 +1,10 @@
+// `jsonpatch` and `Benchmark` are globals: `test/index.html` loads them, and
+// run alone in Node, this file does. They must be globals for the benchmarks with a `setup`:
+// Benchmark.js compiles those from their source, outside this module.
 // In Node, `observe` only needs `window.addEventListener` and `removeEventListener`
-if (typeof window === 'undefined') {
-  global.window = new EventTarget();
-}
-
-if (typeof jsonpatch === 'undefined') {
-  jsonpatch = require('./../..');
-}
-
-if (typeof Benchmark === 'undefined') {
-  global.Benchmark = require('benchmark');
-  global.benchmarkResultsToConsole = require('./../lib/benchmark_console_reporter.js').benchmarkResultsToConsole;
-}
+globalThis.window ??= new EventTarget();
+globalThis.jsonpatch ??= (await import('../../index.js')).default;
+globalThis.Benchmark ??= (await import('benchmark')).default;
 
 const duplexSuite = new Benchmark.Suite('duplex');
 duplexSuite.add('generate operation', {
@@ -276,6 +270,9 @@ duplexSuite.add('compare operation same but deep objects, invertible = true', {
 if (typeof benchmarkReporter !== 'undefined') {
   benchmarkReporter(duplexSuite);
 } else {
+  // Imported here only: the console reporter is CommonJS, so the browser can't load it
+  const benchmarkResultsToConsole = globalThis.benchmarkResultsToConsole
+    ?? (await import('../lib/benchmark_console_reporter.js')).default.benchmarkResultsToConsole;
   duplexSuite.on('complete', function() {
     benchmarkResultsToConsole(duplexSuite);
   });

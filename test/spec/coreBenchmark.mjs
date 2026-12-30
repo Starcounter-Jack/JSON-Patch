@@ -1,10 +1,7 @@
-if (typeof jsonpatch === 'undefined') {
-   jsonpatch = require('./../..');
-}
-if (typeof Benchmark === 'undefined') {
-    global.Benchmark = require('benchmark');
-    global.benchmarkResultsToConsole = require('./../lib/benchmark_console_reporter.js').benchmarkResultsToConsole;
-}
+// `jsonpatch` and `Benchmark` are globals: `test/index.html` loads them, and
+// run alone in Node, this file does.
+globalThis.jsonpatch ??= (await import('../../index.js')).default;
+globalThis.Benchmark ??= (await import('benchmark')).default;
 
 // Each call patches a new document.
 const coreCases = [
@@ -59,6 +56,9 @@ coreCases.forEach(([name, newDocument, patch]) => {
 if(typeof benchmarkReporter !== 'undefined'){
     benchmarkReporter(coreSuite);
 } else {
+    // Imported here only: the console reporter is CommonJS, so the browser can't load it
+    const benchmarkResultsToConsole = globalThis.benchmarkResultsToConsole
+        ?? (await import('../lib/benchmark_console_reporter.js')).default.benchmarkResultsToConsole;
     coreSuite.on('complete', function () {
         benchmarkResultsToConsole(coreSuite);
     });
