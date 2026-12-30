@@ -1,9 +1,11 @@
 // What the benchmark suites in `test/spec` share: a tinybench `Bench` per
-// suite, and a task per case, timed in batches of calls.
+// suite, a task per case, timed in batches of calls, and the run, in Node or
+// in `test/index.html`.
 //
 // Set MAX_TIME in the environment to time each task for that many seconds
 // (default: tinybench's, 1 s), as `npm run bench-compare` does.
 import { Bench } from 'tinybench';
+import { benchmarkReporter } from './benchmark_reporter.mjs';
 
 // Many calls take less than a microsecond, too short to time one by one: in
 // Node, reading the timer costs tens of nanoseconds, and browsers coarsen
@@ -21,6 +23,11 @@ const CALIBRATION_BATCHES = 3;
 let lastResult;
 // Each task's calls per sample, in its last phase
 const batchSizes = new WeakMap();
+
+// Lets a page repaint: tinybench doesn't yield between tasks
+function nextMacrotask() {
+  return new Promise(resolve => setTimeout(resolve));
+}
 
 /**
  * Creates the `Bench` for a suite: the most precise timer of the platform,
@@ -87,7 +94,8 @@ export function addBatchedTask(bench, name, run, prepare = () => undefined) {
     // so that tinybench doesn't call `run` to find out
     async: false,
     // at the start of the warmup and of the run, outside the timed part
-    beforeAll() {
+    async beforeAll() {
+      await nextMacrotask();
       batchSize = calibrateBatchSize();
       batchSizes.set(this, batchSize);
     },
@@ -124,3 +132,19 @@ export function taskResult(task) {
   };
 }
 
+/**
+ * In a page, shows the suite with a button that runs it. In Node, runs it and
+ * prints the results, with `globalThis.benchmarkResultsToConsole` if it's set.
+ *
+ * @param {Bench} bench The suite's `Bench`
+ */
+export async function runSuite(bench) {
+  if (globalThis.document) {
+    benchmarkReporter(bench, taskResult);
+    return;
+  }
+  await bench.run();
+  const benchmarkResultsToConsole = globalThis.benchmarkResultsToConsole
+    ?? (await import('./benchmark_console_reporter.js')).default.benchmarkResultsToConsole;
+  benchmarkResultsToConsole(bench.tasks.map(taskResult));
+}

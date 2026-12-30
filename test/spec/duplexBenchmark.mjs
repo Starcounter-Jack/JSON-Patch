@@ -206,7 +206,16 @@ if (typeof benchmarkReporter !== 'undefined') {
   const benchmarkResultsToConsole = globalThis.benchmarkResultsToConsole
     ?? (await import('../lib/benchmark_console_reporter.js')).default.benchmarkResultsToConsole;
   duplexSuite.on('complete', function() {
-    benchmarkResultsToConsole(duplexSuite);
+    // The console reporter takes the records of `taskResult`, in
+    // `benchmark_helper.mjs`, until this suite moves to tinybench too
+    benchmarkResultsToConsole(duplexSuite.map(bench => ({
+      name: bench.name,
+      hz: bench.hz,
+      rme: bench.stats.rme,
+      samples: bench.stats.sample.length,
+      callsPerSample: bench.count,
+      error: bench.error && String(bench.error)
+    })));
   });
   duplexSuite.run();
 }

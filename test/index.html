@@ -24,6 +24,10 @@
   <script src="../node_modules/platform/platform.js"></script>
   <script src="../node_modules/benchmark/benchmark.js"></script>
   <script src="lib/benchmark_reporter.js"></script>
+  <!-- the benchmarks on tinybench import it by its package name -->
+  <script type="importmap">
+    { "imports": { "tinybench": "../node_modules/tinybench/dist/index.js" } }
+  </script>
   <link rel="stylesheet" type="text/css" href="lib/benchmark_reporter.css">
 
   <!-- include source files here... -->
