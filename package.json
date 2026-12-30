@@ -37,12 +37,12 @@
     ],
     "devDependencies": {
         "@playwright/test": "^1.64.0",
-        "benchmark": "^2.1.4",
         "chalk": "^2.4.2",
         "esbuild": "^0.28.2",
         "fast-deep-equal": "^2.0.1",
         "http-server": "^14.1.1",
         "jasmine": "^7.1.0",
+        "tinybench": "^6.2.6",
         "typescript": "~3.5.2"
     },
     "scripts": {
@@ -74,6 +74,7 @@
         "site": "node site/build.mjs",
         "bench": "npm run bench-core && npm run bench-duplex",
         "bench-core": "node test/spec/coreBenchmark.mjs",
-        "bench-duplex": "node test/spec/duplexBenchmark.mjs"
+        "bench-duplex": "node test/spec/duplexBenchmark.mjs",
+        "bench-compare": "node test/lib/benchmark_compare.mjs"
     }
 }

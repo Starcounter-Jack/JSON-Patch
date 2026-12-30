@@ -1,9 +1,11 @@
-// `jsonpatch` and `Benchmark` are globals: `test/index.html` loads them, and
-// run alone in Node, this file does.
-globalThis.jsonpatch ??= (await import('../../index.js')).default;
-globalThis.Benchmark ??= (await import('benchmark')).default;
+import { addBatchedTask, createBench, runSuite } from '../lib/benchmark_helper.mjs';
 
-// Each call patches a new document.
+// `jsonpatch` is a global: `test/index.html` loads it, and so does
+// `benchmark_runner.mjs`, with the build it measures. Run alone in Node, this
+// file does.
+globalThis.jsonpatch ??= (await import('../../index.js')).default;
+
+// Each call patches a new document, made before the timed part.
 const coreCases = [
     [
         'add operation',
@@ -42,25 +44,10 @@ const coreCases = [
     ]
 ];
 
-const coreSuite = new Benchmark.Suite('core');
+const bench = createBench('core');
 coreCases.forEach(([name, newDocument, patch]) => {
-    coreSuite.add(name, function () {
-        jsonpatch.applyPatch(newDocument(), patch);
-    });
-    coreSuite.add(name + ', with validation', function () {
-        jsonpatch.applyPatch(newDocument(), patch, true);
-    });
+    addBatchedTask(bench, name, doc => jsonpatch.applyPatch(doc, patch), newDocument);
+    addBatchedTask(bench, name + ', with validation', doc => jsonpatch.applyPatch(doc, patch, true), newDocument);
 });
 
-// if we are in the browser with benchmark < 2.1.2
-if(typeof benchmarkReporter !== 'undefined'){
-    benchmarkReporter(coreSuite);
-} else {
-    // Imported here only: the console reporter is CommonJS, so the browser can't load it
-    const benchmarkResultsToConsole = globalThis.benchmarkResultsToConsole
-        ?? (await import('../lib/benchmark_console_reporter.js')).default.benchmarkResultsToConsole;
-    coreSuite.on('complete', function () {
-        benchmarkResultsToConsole(coreSuite);
-    });
-    coreSuite.run();
-}
+await runSuite(bench);
