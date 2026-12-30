@@ -75,6 +75,20 @@ function ownValue(obj, key, canReach: boolean) {
   return canReach ? obj[key] : undefined;
 }
 
+const MOVE_INTO_OWN_CHILD_MESSAGE = 'Cannot move a value into one of its own children: `from` is a proper prefix of `path`';
+
+/**
+ * RFC 6902 §4.4: the `from` location of a `move` MUST NOT be a proper prefix of its `path`.
+ * `/` only ever separates reference tokens (`~1` escapes it), so comparing with `from + '/'` matches whole tokens:
+ * `/a` to `/a/b` is caught, `/a` to `/ab` and `/a` to `/a~1b` are not.
+ */
+function isMoveIntoOwnChild(operation: Operation): boolean {
+  return operation.op === 'move'
+    && typeof operation.from === 'string'
+    && typeof operation.path === 'string'
+    && operation.path.indexOf(operation.from + '/') === 0;
+}
+
 /* The operations applicable to an object */
 const objOps = {
   add: function (obj, key, document) {
@@ -193,6 +207,10 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
     else {
       validator(operation, 0);
     }
+  }
+  // Checked with or without validation: applied, such a `move` leaves a circular document, or removes `from` and then throws
+  if (isMoveIntoOwnChild(operation)) {
+    throw new JsonPatchError(MOVE_INTO_OWN_CHILD_MESSAGE, 'OPERATION_PATH_INVALID', index, operation, document);
   }
   /* ROOT OPERATIONS */
   if (operation.path === "") {
@@ -410,6 +428,10 @@ export function validator(operation: Operation, index: number, document?: any, e
 
   else if ((operation.op === 'move' || operation.op === 'copy') && typeof operation.from !== 'string') {
     throw new JsonPatchError('Operation `from` property is not present (applicable in `move` and `copy` operations)', 'OPERATION_FROM_REQUIRED', index, operation, document);
+  }
+
+  else if (isMoveIntoOwnChild(operation)) {
+    throw new JsonPatchError(MOVE_INTO_OWN_CHILD_MESSAGE, 'OPERATION_PATH_INVALID', index, operation, document);
   }
 
   else if ((operation.op === 'add' || operation.op === 'replace' || operation.op === 'test') && operation.value === undefined) {

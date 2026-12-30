@@ -306,6 +306,56 @@ describe('validate', function() {
     expect(error.name).toBe('OPERATION_FROM_REQUIRED');
   });
 
+  it('should return an error if a "move" operation moves the root into one of its children (RFC 6902 §4.4, issue #365)', function() {
+    const error = jsonpatch.validate([
+      {
+        op: 'move',
+        from: '',
+        path: '/b'
+      }
+    ]);
+    expect(error instanceof jsonpatch.JsonPatchError).toBe(true);
+    expect(error.name).toBe('OPERATION_PATH_INVALID');
+  });
+
+  it('should return an error if a "move" operation moves a value into one of its own children (RFC 6902 §4.4, issue #365)', function() {
+    const error = jsonpatch.validate([
+      {
+        op: 'move',
+        from: '/a',
+        path: '/a/b'
+      }
+    ]);
+    expect(error instanceof jsonpatch.JsonPatchError).toBe(true);
+    expect(error.name).toBe('OPERATION_PATH_INVALID');
+  });
+
+  it('applyPatch with validation should throw on a "move" into its own child before changing the document (issue #365)', function() {
+    const tree = { a: { x: 1 } };
+    let ex = null;
+    try {
+      jsonpatch.applyPatch(tree, [{ op: 'move', from: '/a', path: '/a/b' }], true);
+    } catch (e) {
+      ex = e;
+    }
+    expect(ex instanceof jsonpatch.JsonPatchError).toBe(true);
+    expect(ex && ex.name).toBe('OPERATION_PATH_INVALID');
+    expect(tree).toEqual({ a: { x: 1 } });
+  });
+
+  it('should not return an error for a "move" that only looks like one into its own child', function() {
+    const tree = { a: { x: 1 } };
+    const sequences = [
+      [{ op: 'move', from: '/a', path: '/ab' }], // a sibling whose name starts the same
+      [{ op: 'move', from: '/a', path: '/a~1b' }], // "~1" is an escaped "/", part of the name
+      [{ op: 'move', from: '/a', path: '/a' }], // equal, so not a proper prefix
+      [{ op: 'move', from: '', path: '' }]
+    ];
+    sequences.forEach(function(sequence) {
+      expect(jsonpatch.validate(sequence, tree)).withContext(JSON.stringify(sequence)).toBeUndefined();
+    });
+  });
+
   it('should return an error if the "op" property is invalid', function() {
     const error = jsonpatch.validate([
       {
