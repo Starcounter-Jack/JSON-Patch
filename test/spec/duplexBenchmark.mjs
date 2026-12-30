@@ -119,9 +119,15 @@ function deepObject() {
   return obj;
 }
 const deep = deepObject();
+// Equal to `deep`, but not the same object
+const deepCopy = JSON.parse(JSON.stringify(deep));
 
 addBatchedTask(bench, 'compare operation', () => jsonpatch.compare(albert, joachim));
+// The same object, on purpose: this measures the quick exit for an object
+// compared with itself (#149). The next benchmark compares an equal copy, so
+// `compare` walks all of it
 addBatchedTask(bench, 'compare operation same but deep objects', () => jsonpatch.compare(deep, deep));
+addBatchedTask(bench, 'compare operation, equal deep objects', () => jsonpatch.compare(deep, deepCopy));
 
 // Benchmark generating test operations
 addGenerateBenchmark(bench, 'generate operation, invertible = true', { invertible: true });
