@@ -17,9 +17,9 @@ You can build TypeScript to JavaScript using the [`TypeScript compiler`](https:/
 
  - Load `test/` in your web browser
 
-Each of the test suite files contains *Jasmine* unit test suite and *Benchmark.js* performance test suite.
+The page runs the *Jasmine* unit tests, and shows each *tinybench* performance suite.
 
-To run *Benchmark.js* performance tests, press "Run Tests" button.
+To run a performance suite, press its "Run … benchmarks" button.
 
 #### Automated, in Chromium, Firefox and WebKit
 
