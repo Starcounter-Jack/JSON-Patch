@@ -43,6 +43,7 @@
         "fast-deep-equal": "^2.0.1",
         "http-server": "^14.1.1",
         "jasmine": "^7.1.0",
+        "tinybench": "^6.2.6",
         "typescript": "~3.5.2"
     },
     "scripts": {
