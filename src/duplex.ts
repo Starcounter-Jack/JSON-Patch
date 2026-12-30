@@ -139,6 +139,12 @@ export function generate<T>(observer: Observer<Object>, invertible = false): Ope
   return temp;
 }
 
+// Every index below the array length has a JSON value, even a hole.
+function arrayValue(array: any[], index: number) {
+  const value = hasOwnProperty(array, index) ? array[index] : undefined;
+  return value === undefined ? null : value;
+}
+
 // Dirty check if obj is different from mirror, generate patches and update mirror
 function _generate(mirror, obj, patches, path, invertible) {
   if (obj === mirror) {
@@ -149,19 +155,25 @@ function _generate(mirror, obj, patches, path, invertible) {
     obj = obj.toJSON();
   }
 
-  var newKeys = _objectKeys(obj);
-  var oldKeys = _objectKeys(mirror);
+  const bothArrays = Array.isArray(mirror) && Array.isArray(obj);
+  const newKeys = bothArrays ? null : _objectKeys(obj);
+  const oldKeys = bothArrays ? null : _objectKeys(mirror);
+  const newLength: number = bothArrays ? obj.length : newKeys.length;
+  const oldLength: number = bothArrays ? mirror.length : oldKeys.length;
   var changed = false;
   var deleted = false;
 
   //if ever "move" operation is implemented here, make sure this test runs OK: "should not generate the same patch twice (move)"
 
-  for (var t = oldKeys.length - 1; t >= 0; t--) {
-    var key = oldKeys[t];
-    var oldVal = mirror[key];
+  for (var t = oldLength - 1; t >= 0; t--) {
+    var key = bothArrays ? "" + t : oldKeys[t];
+    var oldVal = bothArrays ? arrayValue(mirror, t) : mirror[key];
+    const exists = bothArrays
+      ? t < newLength
+      : hasOwnProperty(obj, key) && !(obj[key] === undefined && oldVal !== undefined && Array.isArray(obj) === false);
 
-    if (hasOwnProperty(obj, key) && !(obj[key] === undefined && oldVal !== undefined && Array.isArray(obj) === false)) {
-      var newVal = obj[key];
+    if (exists) {
+      var newVal = bothArrays ? arrayValue(obj, t) : obj[key];
 
       if (typeof oldVal == "object" && oldVal != null && typeof newVal == "object" && newVal != null && Array.isArray(oldVal) === Array.isArray(newVal)) {
         _generate(oldVal, newVal, patches, path + "/" + escapePathComponent(key), invertible);
@@ -191,14 +203,15 @@ function _generate(mirror, obj, patches, path, invertible) {
     }
   }
 
-  if (!deleted && newKeys.length == oldKeys.length) {
+  if (!deleted && newLength == oldLength) {
     return;
   }
 
-  for (var t = 0; t < newKeys.length; t++) {
-    var key = newKeys[t];
-    if (!hasOwnProperty(mirror, key) && obj[key] !== undefined) {
-      patches.push({ op: "add", path: path + "/" + escapePathComponent(key), value: _deepClone(obj[key]) });
+  for (var t = bothArrays ? oldLength : 0; t < newLength; t++) {
+    var key = bothArrays ? "" + t : newKeys[t];
+    if (bothArrays || (!hasOwnProperty(mirror, key) && obj[key] !== undefined)) {
+      const value = bothArrays ? arrayValue(obj, t) : obj[key];
+      patches.push({ op: "add", path: path + "/" + escapePathComponent(key), value: _deepClone(value) });
     }
   }
 }
