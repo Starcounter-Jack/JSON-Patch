@@ -356,6 +356,34 @@ describe('validate', function() {
     });
   });
 
+  it('should return OPERATION_VALUE_OUT_OF_BOUNDS for a "copy" or "move" target past the end of an array, as for "add" (RFC 6902 §4.4, §4.5, issue #365)', function() {
+    const cases = [
+      [{ arr: [1, 2] }, { op: 'copy', from: '/arr/0', path: '/arr/3' }],
+      [{ x: 0, arr: [1, 2] }, { op: 'move', from: '/x', path: '/arr/3' }],
+      [{ arr: [1, 2] }, { op: 'move', from: '/arr/0', path: '/arr/2' }], // within the array: one element shorter after the removal
+      [[1, 2], { op: 'move', from: '/0', path: '/2' }] // the same, on a root array
+    ];
+    cases.forEach(function([tree, operation]) {
+      const error = jsonpatch.validate([operation], tree);
+      expect(error && error.name).withContext(JSON.stringify(operation)).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+    });
+  });
+
+  it('should allow a "copy" or "move" target up to the end of an array, or "-"', function() {
+    const cases = [
+      [{ arr: [1, 2] }, { op: 'copy', from: '/arr/0', path: '/arr/2' }, { arr: [1, 2, 1] }],
+      [{ arr: [1, 2] }, { op: 'copy', from: '/arr/0', path: '/arr/-' }, { arr: [1, 2, 1] }],
+      [{ x: 0, arr: [1, 2] }, { op: 'move', from: '/x', path: '/arr/2' }, { arr: [1, 2, 0] }],
+      [{ arr: [1, 2] }, { op: 'move', from: '/arr/0', path: '/arr/1' }, { arr: [2, 1] }],
+      [{ arr: [1, 2] }, { op: 'move', from: '/arr/0', path: '/arr/-' }, { arr: [2, 1] }],
+      [{ arr: [{ x: 1 }, 2] }, { op: 'move', from: '/arr/0/x', path: '/arr/2' }, { arr: [{}, 2, 1] }], // `from` is inside an element: the array keeps its length
+      [[1, 2], { op: 'move', from: '/0', path: '/1' }, [2, 1]]
+    ];
+    cases.forEach(function([tree, operation, expected]) {
+      expect(jsonpatch.applyPatch(tree, [operation], true).newDocument).withContext(JSON.stringify(operation)).toEqual(expected);
+    });
+  });
+
   it('should return an error if the "op" property is invalid', function() {
     const error = jsonpatch.validate([
       {

@@ -89,6 +89,22 @@ function isMoveIntoOwnChild(operation: Operation): boolean {
     && operation.path.indexOf(operation.from + '/') === 0;
 }
 
+/* The pointer to the parent of the location `pointer` refers to */
+function parentPointer(pointer: string): string {
+  return pointer.slice(0, pointer.lastIndexOf('/'));
+}
+
+/**
+ * The largest index an `add`, `copy` or `move` may target in `arr`: RFC 6902 §4.1 bounds it by the array's length,
+ * and `copy` and `move` end with an `add` (§4.5, §4.4). A `move` within the same array removes its value first,
+ * so the array is one element shorter by the time the value is added.
+ */
+function maxTargetIndex(operation: Operation, path: string, arr: any[]): number {
+  const isMoveWithin = operation.op === 'move' && typeof operation.from === 'string'
+    && parentPointer(operation.from) === parentPointer(path);
+  return isMoveWithin ? arr.length - 1 : arr.length;
+}
+
 /* The operations applicable to an object */
 const objOps = {
   add: function (obj, key, document) {
@@ -316,7 +332,9 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
           }
         }
         if (t >= len) {
-          if (validateOperation && operation.op === "add" && key > obj.length) {
+          // `-` appends, so only an explicit index has a bound
+          if (validateOperation && (operation.op === "add" || operation.op === "copy" || operation.op === "move")
+            && keys[t - 1] !== '-' && key > maxTargetIndex(operation, path, obj)) {
             throw new JsonPatchError("The specified index MUST NOT be greater than the number of elements in the array", "OPERATION_VALUE_OUT_OF_BOUNDS", index, operation, document);
           }
           const returnValue = arrOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications); // Apply patch
