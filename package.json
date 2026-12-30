@@ -73,7 +73,7 @@
         "test-dist": "jasmine test/spec/dist/distSpec.js",
         "site": "node site/build.mjs",
         "bench": "npm run bench-core && npm run bench-duplex",
-        "bench-core": "node test/spec/coreBenchmark.js",
-        "bench-duplex": "node test/spec/duplexBenchmark.js"
+        "bench-core": "node test/spec/coreBenchmark.mjs",
+        "bench-duplex": "node test/spec/duplexBenchmark.mjs"
     }
 }
