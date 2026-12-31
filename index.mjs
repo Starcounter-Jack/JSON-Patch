@@ -21,7 +21,7 @@ import {
     unescapePathComponent
 } from './module/helpers.mjs';
 
-// `@__PURE__` lets bundlers drop this object when only named exports are used.
+// Marked as pure, so that bundlers can drop this object when only named exports are used.
 export default /* @__PURE__ */ Object.assign({}, core, duplex, {
     JsonPatchError,
     deepClone,
