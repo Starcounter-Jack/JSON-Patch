@@ -79,14 +79,16 @@ const MOVE_INTO_OWN_CHILD_MESSAGE = 'Cannot move a value into one of its own chi
 
 /**
  * RFC 6902 §4.4: the `from` location of a `move` MUST NOT be a proper prefix of its `path`.
- * `/` only ever separates reference tokens (`~1` escapes it), so comparing with `from + '/'` matches whole tokens:
+ * `/` only ever separates reference tokens (`~1` escapes it), so `path` continuing `from` with a `/` matches whole tokens:
  * `/a` to `/a/b` is caught, `/a` to `/ab` and `/a` to `/a~1b` are not.
  */
 function isMoveIntoOwnChild(operation: Operation): boolean {
   return operation.op === 'move'
     && typeof operation.from === 'string'
     && typeof operation.path === 'string'
-    && operation.path.indexOf(operation.from + '/') === 0;
+    // The same as `path.indexOf(from + '/') === 0`, without building a string; `lastIndexOf(from, 0)` looks only at the start
+    && operation.path.charAt(operation.from.length) === '/'
+    && operation.path.lastIndexOf(operation.from, 0) === 0;
 }
 
 /* The pointer to the parent of the location `pointer` refers to */
@@ -95,14 +97,15 @@ function parentPointer(pointer: string): string {
 }
 
 /**
- * The largest index an `add`, `copy` or `move` may target in `arr`: RFC 6902 §4.1 bounds it by the array's length,
- * and `copy` and `move` end with an `add` (§4.5, §4.4). A `move` within the same array removes its value first,
- * so the array is one element shorter by the time the value is added.
+ * Whether index `key` is past where an `add`, `copy` or `move` may put a value in `arr`: RFC 6902 §4.1 bounds it by
+ * the array's length, and `copy` and `move` end with an `add` (§4.5, §4.4). A `move` within the same array removes
+ * its value first, so the array is one element shorter by the time the value is added: only then is `key` equal to
+ * the length too far, so only then are the parents compared.
  */
-function maxTargetIndex(operation: Operation, path: string, arr: any[]): number {
-  const isMoveWithin = operation.op === 'move' && typeof operation.from === 'string'
-    && parentPointer(operation.from) === parentPointer(path);
-  return isMoveWithin ? arr.length - 1 : arr.length;
+function isPastTargetBound(operation: Operation, path: string, arr: any[], key: number): boolean {
+  return key > arr.length
+    || (key === arr.length && operation.op === 'move' && typeof operation.from === 'string'
+      && parentPointer(operation.from) === parentPointer(path));
 }
 
 /* The operations applicable to an object */
@@ -334,7 +337,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
         if (t >= len) {
           // `-` appends, so only an explicit index has a bound
           if (validateOperation && (operation.op === "add" || operation.op === "copy" || operation.op === "move")
-            && keys[t - 1] !== '-' && key > maxTargetIndex(operation, path, obj)) {
+            && keys[t - 1] !== '-' && isPastTargetBound(operation, path, obj, key as number)) {
             throw new JsonPatchError("The specified index MUST NOT be greater than the number of elements in the array", "OPERATION_VALUE_OUT_OF_BOUNDS", index, operation, document);
           }
           const returnValue = arrOps[operation.op].call(operation, obj, key, document, canReach, banPrototypeModifications); // Apply patch
