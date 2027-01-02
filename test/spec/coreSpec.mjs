@@ -1952,4 +1952,26 @@ describe('undefined - JS to JSON projection / JSON to JS extension', function ()
             expect(arr.x).toEqual(undefined);
         });
     });
+
+    describe('remove on non-index array property', function () {
+        it('should delete the property instead of splicing index 0', function () {
+            const doc = { arr: [1, 2, 3] };
+            doc.arr.foo = 'bar';
+
+            const result = jsonpatch.applyOperation(doc, { op: 'remove', path: '/arr/foo' }, false);
+
+            expect(doc.arr).toEqual([1, 2, 3]);
+            expect(doc.arr.foo).toBeUndefined();
+            expect(result.removed).toEqual('bar');
+        });
+
+        it('should ignore inherited array properties when banPrototypeModifications is true', function () {
+            const doc = { arr: [1, 2, 3] };
+
+            const result = jsonpatch.applyOperation(doc, { op: 'remove', path: '/arr/toString' }, false, true, true);
+
+            expect(doc.arr).toEqual([1, 2, 3]);
+            expect(result.removed).toBeUndefined();
+        });
+    });
 });

@@ -139,9 +139,14 @@ var arrOps = {
     // this may be needed when using '-' in an array
     return { newDocument: document, index: i }
   },
-  remove: function (arr, i, document) {
-    var removedList = arr.splice(i, 1);
-    return { newDocument: document, removed: removedList[0] };
+  remove: function (arr, i, document, canReach) {
+    if (typeof i === 'number' || isInteger(i)) {
+      var removedList = arr.splice(i, 1);
+      return { newDocument: document, removed: removedList[0] };
+    }
+    var removed = ownValue(arr, i, canReach);
+    delete arr[i];
+    return { newDocument: document, removed };
   },
   replace: function (arr, i, document, canReach) {
     var removed = ownValue(arr, i, canReach);
