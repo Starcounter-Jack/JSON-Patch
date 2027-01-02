@@ -292,7 +292,7 @@ export function applyOperation<T>(document: T, operation: Operation, validateOpe
             throw new JsonPatchError("Expected an unsigned base-10 integer value, making the new referenced value the array element with the zero-based index", "OPERATION_PATH_ILLEGAL_ARRAY_INDEX", index, operation, document);
           } // only parse key when it's an integer for `arr.prop` to work
           else if(isInteger(key)) {
-            key = ~~key;
+            key = Number(key);
             // e.g. `01` is read as index 1, an own element
             canReach = canReach || hasOwnProperty(obj, key);
           }
