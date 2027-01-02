@@ -13,39 +13,9 @@ export interface Observer<T> {
   callback: (patches: Operation[]) => void;
 }
 
-var beforeDict = new WeakMap();
-
-class Mirror {
-  obj: any;
-  observers : Map<Function, ObserverInfo> = new Map();
-  value: Object | Array<any>;
-
-  constructor(obj: Object) {
-    this.obj = obj;
-  }
-}
-
-class ObserverInfo {
-  callback: Function;
-  observer: ObserverInfo;
-
-  constructor(callback: Function, observer: ObserverInfo) {
-    this.callback = callback;
-    this.observer = observer;
-  }
-}
-
-function getMirror(obj: Object): Mirror {
-  return beforeDict.get(obj);
-}
-
-function getObserverFromMirror(mirror: Mirror, callback): ObserverInfo {
-  return mirror.observers.get(callback)
-}
-
-function removeObserverFromMirror(mirror: Mirror, observer): void {
-  mirror.observers.delete(observer.callback);
-}
+// Registrations are shared by document, but each observer can check for changes at a different time.
+const observersByObject = new WeakMap<Object, Map<Function, Observer<any>>>();
+const mirrors = new WeakMap<Observer<any>, { value: Object }>();
 
 /**
  * Detach an observer from an object
@@ -58,25 +28,19 @@ export function unobserve<T>(root: T, observer: Observer<T>) {
  * Observes changes made to an object, which can then be retrieved using generate
  */
 export function observe<T>(obj: Object|Array<T>, callback?: (patches: Operation[]) => void): Observer<T> {
-  var patches = [];
-  var observer;
-  var mirror = getMirror(obj);
-
-  if (!mirror) {
-    mirror = new Mirror(obj);
-    beforeDict.set(obj, mirror);
-  } else {
-    const observerInfo = getObserverFromMirror(mirror, callback);
-    observer = observerInfo && observerInfo.observer;
+  var observers = observersByObject.get(obj);
+  if (!observers) {
+    observers = new Map();
+    observersByObject.set(obj, observers);
   }
 
-  if (observer) {
-    return observer;
+  const existing = observers.get(callback);
+  if (existing) {
+    return existing;
   }
 
-  observer = {};
-
-  mirror.value = _deepClone(obj);
+  const observer = {} as Observer<any> & { next?: number };
+  mirrors.set(observer, { value: _deepClone(obj) });
 
   if (callback) {
     observer.callback = callback;
@@ -97,13 +61,17 @@ export function observe<T>(obj: Object|Array<T>, callback?: (patches: Operation[
       window.addEventListener('change', fastCheck);
     }
   }
-  observer.patches = patches;
+  observer.patches = [];
   observer.object = obj;
 
   observer.unobserve = () => {
     generate(observer);
+    // A callback can detach itself and register again while delivering pending changes.
+    if (!mirrors.delete(observer)) {
+      return;
+    }
     clearTimeout(observer.next);
-    removeObserverFromMirror(mirror, observer);
+    observers.delete(callback);
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('mouseup', fastCheck);
@@ -114,7 +82,7 @@ export function observe<T>(obj: Object|Array<T>, callback?: (patches: Operation[
     }
   };
 
-  mirror.observers.set(callback, new ObserverInfo(callback, observer));
+  observers.set(callback, observer);
 
   return observer;
 }
@@ -123,7 +91,10 @@ export function observe<T>(obj: Object|Array<T>, callback?: (patches: Operation[
  * Generate an array of patches from an observer
  */
 export function generate<T>(observer: Observer<Object>, invertible = false): Operation[] {
-  var mirror = beforeDict.get(observer.object);
+  const mirror = mirrors.get(observer);
+  if (!mirror) {
+    return [];
+  }
 
   _generate(mirror.value, observer.object, observer.patches, "", invertible);
   if (observer.patches.length) {

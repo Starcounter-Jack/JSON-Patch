@@ -1893,7 +1893,60 @@ describe('duplex', function() {
     });
   });
 
+  describe('Observing the same object with different callbacks', function() {
+    it('should deliver a change once to each observer', function() {
+      const obj = {};
+      const first = jasmine.createSpy('first');
+      const second = jasmine.createSpy('second');
+      const observer1 = jsonpatch.observe(obj, first);
+      const observer2 = jsonpatch.observe(obj, second);
+      const patches = [{ op: 'add', path: '/active', value: true }];
+
+      obj.active = true;
+      expect(jsonpatch.generate(observer1)).toEqual(patches);
+      expect(jsonpatch.generate(observer2)).toEqual(patches);
+      expect(jsonpatch.generate(observer1)).toEqual([]);
+      expect(jsonpatch.generate(observer2)).toEqual([]);
+      expect(first).toHaveBeenCalledOnceWith(patches);
+      expect(second).toHaveBeenCalledOnceWith(patches);
+
+      jsonpatch.unobserve(obj, observer1);
+      jsonpatch.unobserve(obj, observer2);
+    });
+
+    it('should keep pending changes when another observer starts and stops', function() {
+      const obj = { count: 0 };
+      const original = jsonpatch.observe(obj);
+      obj.count = 1;
+      const callback = jasmine.createSpy('callback');
+      const later = jsonpatch.observe(obj, callback);
+
+      obj.count = 2;
+      jsonpatch.unobserve(obj, later);
+      expect(callback).toHaveBeenCalledOnceWith([{ op: 'replace', path: '/count', value: 2 }]);
+      expect(jsonpatch.generate(original, true)).toEqual([
+        { op: 'test', path: '/count', value: 0 },
+        { op: 'replace', path: '/count', value: 2 }
+      ]);
+    });
+  });
+
   describe('Registering multiple observers with the same callback', function() {
+    it('should keep a new registration when an old observer is detached again', function() {
+      const obj = { count: 0 };
+      const callback = jasmine.createSpy('callback');
+      const first = jsonpatch.observe(obj, callback);
+      jsonpatch.unobserve(obj, first);
+      const second = jsonpatch.observe(obj, callback);
+
+      obj.count = 1;
+      jsonpatch.unobserve(obj, first);
+      expect(callback).not.toHaveBeenCalled();
+      expect(jsonpatch.observe(obj, callback)).toBe(second);
+      jsonpatch.unobserve(obj, second);
+      expect(callback).toHaveBeenCalledOnceWith([{ op: 'replace', path: '/count', value: 1 }]);
+    });
+
     it('should register only one observer', function(done) {
       const obj = {
         foo: 'bar'
