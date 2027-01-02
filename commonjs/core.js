@@ -222,11 +222,11 @@ function applyOperation(document, operation, validateOperation, mutateDocument, 
                     key = obj.length;
                 }
                 else {
-                    if (validateOperation && !helpers_js_1.isInteger(key)) {
+                    if (validateOperation && !/^(0|[1-9]\d*)$/.test(key)) {
                         throw new exports.JsonPatchError("Expected an unsigned base-10 integer value, making the new referenced value the array element with the zero-based index", "OPERATION_PATH_ILLEGAL_ARRAY_INDEX", index, operation, document);
                     } // only parse key when it's an integer for `arr.prop` to work
                     else if (helpers_js_1.isInteger(key)) {
-                        key = ~~key;
+                        key = Number(key);
                         // e.g. `01` is read as index 1, an own element
                         canReach = canReach || helpers_js_1.hasOwnProperty(obj, key);
                     }
