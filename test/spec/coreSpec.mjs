@@ -1441,6 +1441,34 @@ describe('core', function () {
         });
     });
 
+    it('should not apply a move into one of its own children, even without validation (RFC 6902 §4.4, issue #365)', function () {
+        const obj = { a: { x: 1 } };
+        [
+            { op: 'move', from: '', path: '/b' }, // applied, it left a circular document
+            { op: 'move', from: '/a', path: '/a/b' } // applied, it removed `/a`, then threw a TypeError
+        ].forEach(function (operation) {
+            let ex = null;
+            try {
+                jsonpatch.applyPatch(obj, [operation]);
+            } catch (e) {
+                ex = e;
+            }
+            expect(ex instanceof jsonpatch.JsonPatchError).withContext(JSON.stringify(operation)).toBe(true);
+            expect(ex && ex.name).withContext(JSON.stringify(operation)).toBe('OPERATION_PATH_INVALID');
+            expect(obj).withContext(JSON.stringify(operation)).toEqual({ a: { x: 1 } });
+        });
+    });
+
+    it('should apply a move that only looks like one into its own child', function () {
+        const apply = function (operation) {
+            return jsonpatch.applyPatch({ a: { x: 1 } }, [operation]).newDocument;
+        };
+        expect(apply({ op: 'move', from: '/a', path: '/ab' })).toEqual({ ab: { x: 1 } });
+        expect(apply({ op: 'move', from: '/a', path: '/a~1b' })).toEqual({ 'a/b': { x: 1 } });
+        expect(apply({ op: 'move', from: '/a', path: '/a' })).toEqual({ a: { x: 1 } });
+        expect(apply({ op: 'move', from: '', path: '' })).toEqual({ a: { x: 1 } });
+    });
+
     it('should apply copy', function () {
         const obj = {
             foo: 1,
