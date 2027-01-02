@@ -705,6 +705,19 @@ describe('duplex', function() {
       expect(patches.length).toReallyEqual(1);
     });
 
+    it('should remember a root replacement without sharing the array returned by toJSON', function() {
+      const obj = { a: 1 };
+      const observer = jsonpatch.observe(obj);
+      const values = [7];
+      obj.toJSON = () => values;
+
+      expect(jsonpatch.generate(observer)).toEqual([{ op: 'replace', path: '', value: [7] }]);
+      expect(jsonpatch.generate(observer)).toEqual([]);
+
+      values.push(8);
+      expect(jsonpatch.generate(observer)).toEqual([{ op: 'add', path: '/1', value: 8 }]);
+    });
+
     it('should respect toJSON in nested objects', function() {
       const a = {};
       a.self = a;
