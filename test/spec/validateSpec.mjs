@@ -174,6 +174,25 @@ describe('validate', function() {
     expect(apply({ op: 'remove', path: '/01' })).toEqual([10, 30]);
   });
 
+  // 2^31, 2^32 - 2, 2^32 and 2^32 + 1: cut to 32 bits, each would be another index
+  ['2147483648', '4294967294', '4294967296', '4294967297'].forEach(function(largeIndex) {
+    it(`should not take the array index ${largeIndex} for another one, with validation`, function() {
+      const errorName = operation => jsonpatch.validate([operation], [{ x: 1 }, { x: 1 }, { x: 1 }]).name;
+      expect(errorName({ op: 'add', path: `/${largeIndex}`, value: 9 })).toBe('OPERATION_VALUE_OUT_OF_BOUNDS');
+      expect(errorName({ op: 'test', path: `/${largeIndex}`, value: { x: 1 } })).toBe('TEST_OPERATION_FAILED');
+      expect(errorName({ op: 'test', path: `/${largeIndex}/x`, value: 1 })).toBe('OPERATION_PATH_UNRESOLVABLE');
+    });
+
+    it(`should not take the array index ${largeIndex} for another one, without validation`, function() {
+      const apply = operation => jsonpatch.applyOperation([10, 20, 30], operation).newDocument;
+      // as for any index past the end
+      expect(apply({ op: 'add', path: `/${largeIndex}`, value: 9 })).toEqual([10, 20, 30, 9]);
+      expect(apply({ op: 'remove', path: `/${largeIndex}` })).toEqual([10, 20, 30]);
+      // not `toEqual`: the value is left outside the array's elements, or far past them
+      expect(apply({ op: 'replace', path: `/${largeIndex}`, value: 9 }).slice(0, 3)).toEqual([10, 20, 30]);
+    });
+  });
+
   it('should return an error if the operation "op" property is not a string', function() {
     const error = jsonpatch.validate([
       {
