@@ -330,6 +330,45 @@ describe('validate', function() {
     expect(error.name).toBe('OPERATION_FROM_REQUIRED');
   });
 
+  it('should return an error if "from" is not empty and does not start with "/" (RFC 6901 §3)', function() {
+    const tree = { a: 1 };
+    ['move', 'copy'].forEach(function(op) {
+      const sequence = [{ op, from: 'a', path: '/b' }];
+      [jsonpatch.validate(sequence), jsonpatch.validate(sequence, tree)].forEach(function(error) {
+        expect(error instanceof jsonpatch.JsonPatchError).withContext(op).toBe(true);
+        expect(error && error.name).withContext(op).toBe('OPERATION_FROM_UNRESOLVABLE');
+      });
+    });
+  });
+
+  it('should return an error if a "~" in "from" or "path" is not followed by 0 or 1 (RFC 6901 §3)', function() {
+    // each document has the key that the wrong escape was read as
+    const cases = [
+      [{ 'a~2b': 1 }, { op: 'move', from: '/a~2b', path: '/c' }, 'OPERATION_FROM_UNRESOLVABLE'],
+      [{ 'a~': 1 }, { op: 'copy', from: '/a~', path: '/c' }, 'OPERATION_FROM_UNRESOLVABLE'],
+      [{ 'a~~': 1 }, { op: 'copy', from: '/a~~0', path: '/c' }, 'OPERATION_FROM_UNRESOLVABLE'],
+      [{ 'a~2b': 1 }, { op: 'remove', path: '/a~2b' }, 'OPERATION_PATH_INVALID'],
+      [{}, { op: 'add', path: '/a~', value: 1 }, 'OPERATION_PATH_INVALID']
+    ];
+    cases.forEach(function([tree, operation, name]) {
+      [jsonpatch.validate([operation]), jsonpatch.validate([operation], tree)].forEach(function(error) {
+        expect(error && error.name).withContext(JSON.stringify(operation)).toBe(name);
+      });
+    });
+  });
+
+  it('should allow an empty "from", and "~0" and "~1" in "from" and "path"', function() {
+    const cases = [
+      [{ a: 1 }, { op: 'copy', from: '', path: '/b' }, { a: 1, b: { a: 1 } }],
+      [{ 'a/b': 1 }, { op: 'move', from: '/a~1b', path: '/m~0n' }, { 'm~n': 1 }],
+      [{ 'a~1': 1 }, { op: 'copy', from: '/a~01', path: '/c' }, { 'a~1': 1, c: 1 }]
+    ];
+    cases.forEach(function([tree, operation, expected]) {
+      expect(jsonpatch.validate([operation], tree)).withContext(JSON.stringify(operation)).toBeUndefined();
+      expect(jsonpatch.applyPatch(tree, [operation], true).newDocument).withContext(JSON.stringify(operation)).toEqual(expected);
+    });
+  });
+
   it('should return an error if the "op" property is invalid', function() {
     const error = jsonpatch.validate([
       {

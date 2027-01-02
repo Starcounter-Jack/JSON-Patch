@@ -75,6 +75,11 @@ function ownValue(obj, key, canReach: boolean) {
   return canReach ? obj[key] : undefined;
 }
 
+/* RFC 6901 §3: in a JSON Pointer, `~` is only ever part of `~0` or `~1`. Most pointers have no `~`, so look for one first */
+function hasInvalidEscape(pointer: string): boolean {
+  return pointer.indexOf('~') !== -1 && /~(?![01])/.test(pointer);
+}
+
 /* The operations applicable to an object */
 const objOps = {
   add: function (obj, key, document) {
@@ -408,8 +413,21 @@ export function validator(operation: Operation, index: number, document?: any, e
     throw new JsonPatchError('Operation `path` property must start with "/"', 'OPERATION_PATH_INVALID', index, operation, document);
   }
 
+  else if (hasInvalidEscape(operation.path)) {
+    throw new JsonPatchError('Operation `path` property has a `~` that is not part of `~0` or `~1`', 'OPERATION_PATH_INVALID', index, operation, document);
+  }
+
   else if ((operation.op === 'move' || operation.op === 'copy') && typeof operation.from !== 'string') {
     throw new JsonPatchError('Operation `from` property is not present (applicable in `move` and `copy` operations)', 'OPERATION_FROM_REQUIRED', index, operation, document);
+  }
+
+  else if ((operation.op === 'move' || operation.op === 'copy') && operation.from.indexOf('/') !== 0 && operation.from.length > 0) {
+    // the same rule as for `path`
+    throw new JsonPatchError('Operation `from` property must start with "/"', 'OPERATION_FROM_UNRESOLVABLE', index, operation, document);
+  }
+
+  else if ((operation.op === 'move' || operation.op === 'copy') && hasInvalidEscape(operation.from)) {
+    throw new JsonPatchError('Operation `from` property has a `~` that is not part of `~0` or `~1`', 'OPERATION_FROM_UNRESOLVABLE', index, operation, document);
   }
 
   else if ((operation.op === 'add' || operation.op === 'replace' || operation.op === 'test') && operation.value === undefined) {
