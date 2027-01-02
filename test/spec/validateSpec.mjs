@@ -150,6 +150,30 @@ describe('validate', function() {
     expect(error.name).toBe('OPERATION_NOT_AN_OBJECT');
   });
 
+  it('should return an error for an array index with a leading zero', function() {
+    const error = jsonpatch.validate([
+      { op: 'add', path: '/01', value: 9 }
+    ], [10, 20, 30]);
+    expect(error instanceof jsonpatch.JsonPatchError).toBe(true);
+    expect(error.name).toBe('OPERATION_PATH_ILLEGAL_ARRAY_INDEX');
+  });
+
+  it('should return an error for an empty array index', function() {
+    const error = jsonpatch.validate([
+      { op: 'add', path: '/', value: 9 }
+    ], [10, 20, 30]);
+    expect(error instanceof jsonpatch.JsonPatchError).toBe(true);
+    expect(error.name).toBe('OPERATION_PATH_ILLEGAL_ARRAY_INDEX');
+  });
+
+  it('should keep resolving a leading zero or an empty array index when validation is off', function() {
+    const apply = operation => jsonpatch.applyOperation([10, 20, 30], operation).newDocument;
+    expect(apply({ op: 'add', path: '/01', value: 9 })).toEqual([10, 9, 20, 30]);
+    expect(apply({ op: 'add', path: '/', value: 9 })).toEqual([9, 10, 20, 30]);
+    expect(apply({ op: 'replace', path: '/01', value: 9 })).toEqual([10, 9, 30]);
+    expect(apply({ op: 'remove', path: '/01' })).toEqual([10, 30]);
+  });
+
   it('should return an error if the operation "op" property is not a string', function() {
     const error = jsonpatch.validate([
       {
