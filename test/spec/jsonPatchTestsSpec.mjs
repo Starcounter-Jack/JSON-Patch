@@ -21,8 +21,8 @@ describe('json-patch-tests', function() {
         if (test.disabled) {
           return;
         }
-        // Some tests share a patch and differ only in `doc`, so the doc is part of the fallback name
-        const testName = test.comment || test.error || JSON.stringify(test.patch) + ' on ' + JSON.stringify(test.doc);
+        // Some tests share a comment, or a patch and differ only in `doc`, and Jasmine rejects duplicate names
+        const testName = [test.comment || test.error || 'no comment', JSON.stringify(test.patch), JSON.stringify(test.doc)].join(' | ');
         if (test.expected) {
           it('should succeed: ' + testName, function() {
             const results = jsonpatch.applyPatch(test.doc, test.patch, true);
