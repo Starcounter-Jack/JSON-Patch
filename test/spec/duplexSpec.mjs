@@ -99,6 +99,52 @@ describe('duplex', function() {
     });
   });
 
+  describe('sparse arrays', function() {
+    it('should add null before a value beyond the end of the array (#218)', function() {
+      const patch = jsonpatch.compare(['a'], ['a', , 'c']);
+      expect(patch).toEqual([
+        { op: 'add', path: '/1', value: null },
+        { op: 'add', path: '/2', value: 'c' }
+      ]);
+      expect(jsonpatch.applyPatch(['a'], patch, true).newDocument).toEqual(['a', null, 'c']);
+    });
+
+    it('should preserve existing holes and append new ones in order (#287)', function() {
+      const before = [1, , 3, , 5];
+      const after = [1, , 3, , 5, , 7, , 9];
+      const patch = jsonpatch.compare(before, after, true);
+      expect(jsonpatch.applyPatch([1, null, 3, null, 5], patch, true).newDocument)
+        .toEqual([1, null, 3, null, 5, null, 7, null, 9]);
+    });
+
+    it('should replace a hole only once when the array also grows', function() {
+      expect(jsonpatch.compare([, 2], [1, 2, undefined], true)).toEqual([
+        { op: 'test', path: '/0', value: null },
+        { op: 'replace', path: '/0', value: 1 },
+        { op: 'add', path: '/2', value: null }
+      ]);
+    });
+
+    it('should generate changes to holes and undefined elements only once', function() {
+      const obj = { items: [1, 2] };
+      const observer = jsonpatch.observe(obj);
+      delete obj.items[0];
+      obj.items[1] = undefined;
+      obj.items.length = 3;
+      const patch = jsonpatch.generate(observer, true);
+      expect(jsonpatch.applyPatch({ items: [1, 2] }, patch, true).newDocument)
+        .toEqual({ items: [null, null, null] });
+      expect(jsonpatch.generate(observer, true)).toEqual([]);
+    });
+
+    it('should remove only the slots beyond the new length', function() {
+      expect(jsonpatch.compare([null, , 3], new Array(1))).toEqual([
+        { op: 'remove', path: '/2' },
+        { op: 'remove', path: '/1' }
+      ]);
+    });
+  });
+
   describe('generate', function() {
     it('should generate replace', function() {
       const obj = {
