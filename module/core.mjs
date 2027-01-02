@@ -220,11 +220,11 @@ export function applyOperation(document, operation, validateOperation, mutateDoc
                     key = obj.length;
                 }
                 else {
-                    if (validateOperation && !isInteger(key)) {
+                    if (validateOperation && !/^(0|[1-9]\d*)$/.test(key)) {
                         throw new JsonPatchError("Expected an unsigned base-10 integer value, making the new referenced value the array element with the zero-based index", "OPERATION_PATH_ILLEGAL_ARRAY_INDEX", index, operation, document);
                     } // only parse key when it's an integer for `arr.prop` to work
                     else if (isInteger(key)) {
-                        key = ~~key;
+                        key = Number(key);
                         // e.g. `01` is read as index 1, an own element
                         canReach = canReach || hasOwnProperty(obj, key);
                     }

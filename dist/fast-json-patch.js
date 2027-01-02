@@ -1,4 +1,4 @@
-/*! fast-json-patch, version: 3.2.1 */
+/*! fast-json-patch, version: 3.2.2 */
 var jsonpatch = (function() {
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __commonJS = function(cb, mod) {
@@ -365,10 +365,10 @@ var jsonpatch = (function() {
               if (key === "-") {
                 key = obj.length;
               } else {
-                if (validateOperation && !helpers_js_1.isInteger(key)) {
+                if (validateOperation && !/^(0|[1-9]\d*)$/.test(key)) {
                   throw new exports.JsonPatchError("Expected an unsigned base-10 integer value, making the new referenced value the array element with the zero-based index", "OPERATION_PATH_ILLEGAL_ARRAY_INDEX", index, operation, document);
                 } else if (helpers_js_1.isInteger(key)) {
-                  key = ~~key;
+                  key = Number(key);
                   canReach = canReach || helpers_js_1.hasOwnProperty(obj, key);
                 }
               }
