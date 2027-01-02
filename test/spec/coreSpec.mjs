@@ -881,6 +881,27 @@ describe('core - using applyOperation', function () {
         });
     });
 
+    it('should apply move from an escaped path', function () {
+        const obj = {
+            'foo/': {
+                'bar/': 1,
+                baz: 1
+            }
+        };
+        const newObj = jsonpatch.applyOperation(obj, {
+            op: 'move',
+            from: '/foo~1/bar~1',
+            path: '/bar'
+        }, true).newDocument;
+
+        expect(newObj).toEqual({
+            'foo/': {
+                baz: 1
+            },
+            bar: 1
+        });
+    });
+
     it('should apply move on root', function () {
         //investigate if this test is right (https://github.com/Starcounter-Jack/JSON-Patch/issues/40)
         const obj = {
